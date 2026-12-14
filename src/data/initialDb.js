@@ -346,6 +346,7 @@ function sendFcmPushToRoles_(roles, title, body, targetUrl) {
       Logger.log('FCM error: ' + err.message);
     }
   });
+}`;
 
 window.ERT = window.ERT || {};
 Object.assign(window.ERT, { INITIAL_DB, KODE_GS_TEMPLATE });
