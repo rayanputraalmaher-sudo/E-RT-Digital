@@ -55,8 +55,8 @@ function LoginPage({ app }) {
                 {/* Logo & Judul */}
                 <div className="flex flex-col items-center text-center">
                   <div className="relative mb-4">
-                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-emerald-500 via-teal-600 to-teal-800 text-white flex items-center justify-center shadow-[0_12px_24px_rgba(13,148,136,0.32)]">
-                      <Icon name="home" className="w-10 h-10" />
+                    <div className="w-[74px] h-[74px] rounded-[22px] bg-white border border-teal-100 flex items-center justify-center overflow-hidden shadow-[0_12px_24px_rgba(13,148,136,0.22)]">
+                      <img src="./icon-192.png" alt="Logo RT" className="w-full h-full object-contain p-1.5" />
                     </div>
                     <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white border border-teal-200 shadow-sm text-teal-700 flex items-center justify-center">
                       <Icon name="user" className="w-3.5 h-3.5" />
