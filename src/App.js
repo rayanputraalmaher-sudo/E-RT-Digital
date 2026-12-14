@@ -45,7 +45,7 @@ const {
         bendaharaRt: 'Abdul Hadi Saputra, SH',
         tarifIuran: 50000,
         logoData: '',
-        gasUrl: ''
+        gasUrl: 'https://script.google.com/macros/s/AKfycbxp6mHoLv96ACeLXPdskh2aVgKBpG6J6BcyuHDONQwj6dpfgF4XNKpu3yTADqaxC5FMbQ/exec'
       };
 
       const [settings, setSettings] = useState(() => {
