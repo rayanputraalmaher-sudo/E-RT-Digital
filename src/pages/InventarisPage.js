@@ -97,7 +97,7 @@ function InventarisPage({ app }) {
                       </div>
                     ))}
                   </div>
-
+                </div>
   );
 }
 window.ERT = window.ERT || {};
