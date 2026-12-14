@@ -71,9 +71,6 @@
     const getAlamatDomisili = (w) => String(w?.alamat_domisili || w?.blok || '').trim();
     const getAlamatKtp = (w) => String(w?.alamat_ktp || w?.alamat_domisili || w?.blok || '').trim();
 
-
-}`;
-
     const slugUsername = (name) => {
       const clean = String(name || '')
         .toLowerCase()
@@ -129,7 +126,6 @@
       }
       return null;
     };
-
 
 window.ERT = window.ERT || {};
 Object.assign(window.ERT, {
