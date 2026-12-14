@@ -41,16 +41,16 @@ const {
         try {
           const saved = localStorage.getItem('ert_digital_settings_v3');
           return saved ? JSON.parse(saved) : {
-            wilayah: 'RT 009 / RW 012',
-            ketuaRt: 'Purnomo Budi',
+            wilayah: 'RT 011 / RW 012',
+            ketuaRt: 'Iwan Wachyoudin',
             bendaharaRt: 'Abdul Hadi Saputra, SH',
             tarifIuran: 50000,
             gasUrl: ''
           };
         } catch {
           return {
-            wilayah: 'RT 009 / RW 012',
-            ketuaRt: 'Purnomo Budi',
+            wilayah: 'RT 011 / RW 012',
+            ketuaRt: 'Iwan Wachyoudin',
             bendaharaRt: 'Abdul Hadi Saputra, SH',
             tarifIuran: 50000,
             gasUrl: ''
