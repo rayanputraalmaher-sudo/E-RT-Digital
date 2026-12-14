@@ -1207,7 +1207,7 @@ const {
           jenis,
           keperluan,
           status: nextStatus,
-          nomor_surat: isWarga ? (editingSurat.nomor_surat || '-') : (String(editingSurat.nomor_surat || '').trim() || (nextStatus === 'Selesai' ? `0${Math.floor(10 + Math.random() * 89)}/RT009-RW012/XII/2026` : '-')),
+          nomor_surat: isWarga ? (editingSurat.nomor_surat || '-') : (String(editingSurat.nomor_surat || '').trim() || (nextStatus === 'Selesai' ? `0${Math.floor(10 + Math.random() * 89)}/RT011-RW012/XII/2026` : '-')),
           isi_surat: isWarga ? (editingSurat.isi_surat || '') : String(editingSurat.isi_surat || ''),
           lampiran_nama: editingSurat.lampiran_nama || '',
           lampiran_data: editingSurat.lampiran_data || '',
@@ -1819,7 +1819,7 @@ const {
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center">
-                  <Icon name="home" className="w-5 h-5" />
+                  <img src="./icon-192.png" alt="Logo" className="w-full h-full object-contain rounded-xl" />
                 </div>
                 <div>
                   <div className="text-sm font-extrabold text-slate-900">E-RT DIGITAL</div>
