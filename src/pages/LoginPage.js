@@ -55,8 +55,12 @@ function LoginPage({ app }) {
                 {/* Logo & Judul */}
                 <div className="flex flex-col items-center text-center">
                   <div className="relative mb-4">
-                    <div className="w-[74px] h-[74px] rounded-[22px] bg-white border border-teal-100 flex items-center justify-center overflow-hidden shadow-[0_12px_24px_rgba(13,148,136,0.22)]">
-                      <img src="./icon-192.png" alt="Logo RT" className="w-full h-full object-contain p-1.5" />
+                    <div className={`w-[74px] h-[74px] rounded-[22px] flex items-center justify-center overflow-hidden ${settings.logoData ? 'bg-white border border-teal-100 shadow-[0_12px_24px_rgba(13,148,136,0.22)]' : 'bg-gradient-to-br from-emerald-500 via-teal-600 to-teal-800 text-white shadow-[0_12px_24px_rgba(13,148,136,0.32)]'}`}>
+                      {settings.logoData ? (
+                        <img src={settings.logoData} alt="Logo RT" className="w-full h-full object-contain p-1.5" />
+                      ) : (
+                        <Icon name="home" className="w-10 h-10" />
+                      )}
                     </div>
                     <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white border border-teal-200 shadow-sm text-teal-700 flex items-center justify-center">
                       <Icon name="user" className="w-3.5 h-3.5" />
@@ -64,7 +68,7 @@ function LoginPage({ app }) {
                   </div>
 
                   <h1 className="text-[26px] font-extrabold text-slate-900 tracking-tight leading-tight">
-                    E-RT DIGITAL
+                    {settings.appName || 'E-RT DIGITAL'}
                   </h1>
                   <p className="text-[13px] font-semibold text-slate-600 mt-1">
                     Sistem Informasi &amp; Pelayanan Warga {settings.wilayah}
