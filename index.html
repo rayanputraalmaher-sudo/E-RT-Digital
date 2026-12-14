@@ -49,10 +49,10 @@
     }
     @media print { .no-print { display: none !important; } }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+  <script>eruda.init();</script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
-  <div id="root"></div>
-
   <div id="root"></div>
 
   <!-- 1. Konfigurasi, Data Awal & Helper -->
@@ -65,7 +65,7 @@
   <script type="text/babel" src="./src/components/Common.js"></script>
   <script type="text/babel" src="./src/components/Modals.js"></script>
 
-  <!-- 3. Halaman per Fitur (Tambah/Edit Fitur Cukup di Sini) -->
+  <!-- 3. Halaman per Fitur -->
   <script type="text/babel" src="./src/pages/LoginPage.js"></script>
   <script type="text/babel" src="./src/pages/DashboardPage.js"></script>
   <script type="text/babel" src="./src/pages/WargaPage.js"></script>
