@@ -36,6 +36,7 @@ function Modals({ app }) {
     syncModalOpen, setSyncModalOpen, showNewTrx, setShowNewTrx, newTrx, setNewTrx,
     exportKasCSV, exportIuranCSV, exportSingleWargaCSV, handlePrintKas, handlePrintIuran, handlePrintKartuWarga,
     pullFromGas, pushToGas, handleLogout, statusBadgeClass, kondisiBadgeClass,
+    handleLogoUpload, handleSaveAppSettings,
     liveWargaReportRows, activeArchiveReport, activeArchiveRows, editingWargaAge, notify
   } = app;
   const {
@@ -706,7 +707,7 @@ function Modals({ app }) {
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-slate-700 mb-1">Nomor Surat Resmi</label>
-                          <input type="text" value={editingSurat.nomor_surat || ''} onChange={e => setEditingSurat(prev => ({ ...prev, nomor_surat: e.target.value }))} placeholder="015/RT009-RW012/XII/2026" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+                          <input type="text" value={editingSurat.nomor_surat || ''} onChange={e => setEditingSurat(prev => ({ ...prev, nomor_surat: e.target.value }))} placeholder={`015/${settings.kodeSurat || "RT008-RW012"}/XII/2026`} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
                         </div>
                       </div>
 
@@ -1186,10 +1187,66 @@ function Modals({ app }) {
             <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
               <div className="bg-white max-w-xl w-full rounded-2xl p-5 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between border-b pb-3">
-                  <h3 className="font-extrabold text-base text-slate-900">Integrasi Google Sheets &amp; Notifikasi</h3>
+                  <h3 className="font-extrabold text-base text-slate-900">Pengaturan RT, Logo &amp; Integrasi Sheets</h3>
                   <button onClick={() => setSyncModalOpen(false)} className="p-1 text-slate-400"><Icon name="close" /></button>
                 </div>
-                <div className="space-y-3 text-xs">
+                <div className="space-y-4 text-xs">
+                  {isAdmin && (
+                    <form onSubmit={handleSaveAppSettings} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="font-extrabold text-sm text-slate-900">Identitas RT, Logo &amp; Kop Surat</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Nama Aplikasi</label>
+                          <input type="text" value={settings.appName || ''} onChange={e => setSettings(s => ({ ...s, appName: e.target.value }))} placeholder="E-RT DIGITAL" className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Nama Wilayah (RT / RW)</label>
+                          <input type="text" value={settings.wilayah || ''} onChange={e => setSettings(s => ({ ...s, wilayah: e.target.value }))} placeholder="RT 008 / RW 012" className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Kode Nomor Surat</label>
+                          <input type="text" value={settings.kodeSurat || ''} onChange={e => setSettings(s => ({ ...s, kodeSurat: e.target.value }))} placeholder="RT008-RW012" className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Tarif Iuran / Bulan (Rp)</label>
+                          <input type="number" min="0" value={settings.tarifIuran || 0} onChange={e => setSettings(s => ({ ...s, tarifIuran: Number(e.target.value) || 0 }))} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Nama Ketua RT</label>
+                          <input type="text" value={settings.ketuaRt || ''} onChange={e => setSettings(s => ({ ...s, ketuaRt: e.target.value }))} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Nama Bendahara RT</label>
+                          <input type="text" value={settings.bendaharaRt || ''} onChange={e => setSettings(s => ({ ...s, bendaharaRt: e.target.value }))} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-11 h-11 rounded-xl bg-teal-700 text-white flex items-center justify-center overflow-hidden shrink-0">
+                            {settings.logoData ? (
+                              <img src={settings.logoData} alt="Preview Logo" className="w-full h-full object-contain bg-white p-0.5" />
+                            ) : (
+                              <Icon name="home" className="w-5 h-5" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="font-bold text-slate-800">Logo Tampilan &amp; Kop Surat</div>
+                            <input type="file" accept="image/*" onChange={handleLogoUpload} className="text-[11px] mt-1 max-w-[200px]" />
+                          </div>
+                        </div>
+                        {settings.logoData && (
+                          <button type="button" onClick={() => setSettings(s => ({ ...s, logoData: '' }))} className="text-[11px] font-bold text-rose-600 hover:underline">
+                            Reset Ikon Bawaan
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex justify-end">
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs">
+                          Simpan Pengaturan &amp; Logo
+                        </button>
+                      </div>
+                    </form>
+                  )}
                   <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between gap-2">
                     <div>
                       <div className="font-bold text-teal-900">Status Notifikasi Layar Utama HP</div>
