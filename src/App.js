@@ -37,24 +37,23 @@ const {
         }
       });
 
+      const DEFAULT_SETTINGS = {
+        appName: 'E-RT DIGITAL',
+        wilayah: 'RT 008 / RW 012',
+        kodeSurat: 'RT008-RW012',
+        ketuaRt: 'Purnomo Budi',
+        bendaharaRt: 'Abdul Hadi Saputra, SH',
+        tarifIuran: 50000,
+        logoData: '',
+        gasUrl: ''
+      };
+
       const [settings, setSettings] = useState(() => {
         try {
           const saved = localStorage.getItem('ert_digital_settings_v3');
-          return saved ? JSON.parse(saved) : {
-            wilayah: 'RT 011 / RW 012',
-            ketuaRt: 'Iwan Wachyoudin',
-            bendaharaRt: 'Abdul Hadi Saputra, SH',
-            tarifIuran: 50000,
-            gasUrl: ''
-          };
+          return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
         } catch {
-          return {
-            wilayah: 'RT 011 / RW 012',
-            ketuaRt: 'Iwan Wachyoudin',
-            bendaharaRt: 'Abdul Hadi Saputra, SH',
-            tarifIuran: 50000,
-            gasUrl: ''
-          };
+          return DEFAULT_SETTINGS;
         }
       });
 
@@ -163,7 +162,50 @@ const {
 
       useEffect(() => {
         try { localStorage.setItem('ert_digital_settings_v3', JSON.stringify(settings)); } catch {}
+        try {
+          document.title = `${settings.appName || 'E-RT DIGITAL'} — ${settings.wilayah || ''}`;
+        } catch {}
       }, [settings]);
+
+      const handleLogoUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 192;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            setSettings(prev => ({ ...prev, logoData: dataUrl }));
+            notify('Logo siap! Klik "Simpan Pengaturan" untuk menerapkan.');
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleSaveAppSettings = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!isAdmin) return;
+        const cfgRow = {
+          id: 'CFG-01',
+          appName: String(settings.appName || 'E-RT DIGITAL').trim() || 'E-RT DIGITAL',
+          wilayah: String(settings.wilayah || 'RT 008 / RW 012').trim() || 'RT 008 / RW 012',
+          kodeSurat: String(settings.kodeSurat || 'RT008-RW012').trim() || 'RT008-RW012',
+          ketuaRt: String(settings.ketuaRt || '').trim(),
+          bendaharaRt: String(settings.bendaharaRt || '').trim(),
+          tarifIuran: Number(settings.tarifIuran) || 0,
+          logoData: settings.logoData || ''
+        };
+        setSettings(prev => ({ ...prev, ...cfgRow }));
+        commitDb({ ...db, settings: [cfgRow] }, 'Pengaturan identitas, logo & tampilan RT disimpan.');
+      };
 
       useEffect(() => {
         try { localStorage.setItem('ert_digital_seen_v3', JSON.stringify(seenUpdates)); } catch {}
@@ -395,6 +437,19 @@ const {
                 laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
                 iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
               }));
+              if (Array.isArray(json.data.settings) && json.data.settings[0]) {
+                const rc = json.data.settings[0];
+                setSettings(prev => ({
+                  ...prev,
+                  appName: rc.appName || prev.appName,
+                  wilayah: rc.wilayah || prev.wilayah,
+                  kodeSurat: rc.kodeSurat || prev.kodeSurat,
+                  ketuaRt: rc.ketuaRt || prev.ketuaRt,
+                  bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+                  tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData
+                }));
+              }
               setSyncStatus('Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
             }
           } catch {}
@@ -525,6 +580,7 @@ const {
         const defaultBody = `Kepada Yth.\n${s.pemohon}\nNo. KK: ${s.no_kk || '-'}\n\nDengan hormat,\nPengurus ${settings.wilayah} menerangkan bahwa permohonan ${s.jenis} untuk keperluan "${s.keperluan}" telah diproses dengan status: ${normalizeStatus(s.status)}.`;
         const bodyHtml = `
           <div class="kop">
+            ${settings.logoData ? `<img src="${settings.logoData}" alt="Logo" style="height:52px;margin:0 auto 6px;display:block;object-fit:contain;" />` : ''}
             <h3>PENGURUS ${escapeHtml(settings.wilayah.toUpperCase())}</h3>
             <h1>${escapeHtml(s.jenis.toUpperCase())}</h1>
             <p>Nomor Surat: <strong>${escapeHtml(s.nomor_surat || '-')}</strong> • Tanggal: ${escapeHtml(s.tanggal)}</p>
@@ -973,6 +1029,7 @@ const {
 
         const bodyHtml = `
           <div class="kop">
+            ${settings.logoData ? `<img src="${settings.logoData}" alt="Logo" style="height:52px;margin:0 auto 6px;display:block;object-fit:contain;" />` : ''}
             <h3>PENGURUS ${escapeHtml(settings.wilayah.toUpperCase())}</h3>
             <h1>${escapeHtml(titleText.toUpperCase())}</h1>
             <p>${escapeHtml(metaInfo || `Dicetak pada: ${new Date().toLocaleDateString('id-ID')} • Ketua RT: ${settings.ketuaRt}`)}</p>
@@ -1207,7 +1264,7 @@ const {
           jenis,
           keperluan,
           status: nextStatus,
-          nomor_surat: isWarga ? (editingSurat.nomor_surat || '-') : (String(editingSurat.nomor_surat || '').trim() || (nextStatus === 'Selesai' ? `0${Math.floor(10 + Math.random() * 89)}/RT011-RW012/XII/2026` : '-')),
+          nomor_surat: isWarga ? (editingSurat.nomor_surat || '-') : (String(editingSurat.nomor_surat || '').trim() || (nextStatus === 'Selesai' ? `0${Math.floor(10 + Math.random() * 89)}/${settings.kodeSurat || 'RT008-RW012'}/XII/2026` : '-')),
           isi_surat: isWarga ? (editingSurat.isi_surat || '') : String(editingSurat.isi_surat || ''),
           lampiran_nama: editingSurat.lampiran_nama || '',
           lampiran_data: editingSurat.lampiran_data || '',
@@ -1575,6 +1632,7 @@ const {
 
         const bodyHtml = `
           <div class="kop">
+            ${settings.logoData ? `<img src="${settings.logoData}" alt="Logo" style="height:52px;margin:0 auto 6px;display:block;object-fit:contain;" />` : ''}
             <h3>PENGURUS ${escapeHtml(settings.wilayah.toUpperCase())}</h3>
             <h1>LAPORAN BUKU KAS UMUM (${escapeHtml(settings.wilayah)})</h1>
             <p>Dicetak pada: ${new Date().toLocaleDateString('id-ID')} • Bendahara: ${escapeHtml(settings.bendaharaRt)}</p>
@@ -1606,6 +1664,7 @@ const {
 
         const bodyHtml = `
           <div class="kop">
+            ${settings.logoData ? `<img src="${settings.logoData}" alt="Logo" style="height:52px;margin:0 auto 6px;display:block;object-fit:contain;" />` : ''}
             <h3>PENGURUS ${escapeHtml(settings.wilayah.toUpperCase())}</h3>
             <h1>LAPORAN REKAPITULASI IURAN PER WARGA (KK)</h1>
             <p>Tarif Wajib Aktif: ${formatRp(settings.tarifIuran)} / KK / Bulan • Dicetak: ${new Date().toLocaleDateString('id-ID')}</p>
@@ -1637,6 +1696,7 @@ const {
 
         const bodyHtml = `
           <div class="kop">
+            ${settings.logoData ? `<img src="${settings.logoData}" alt="Logo" style="height:52px;margin:0 auto 6px;display:block;object-fit:contain;" />` : ''}
             <h3>PENGURUS ${escapeHtml(settings.wilayah.toUpperCase())}</h3>
             <h1>KARTU BUKTI PEMBAYARAN IURAN WARGA</h1>
             <p>Nama KK: <strong>${escapeHtml(r.kepala_keluarga)}</strong> • Alamat: ${escapeHtml(r.blok)} • No. KK: ${escapeHtml(r.no_kk)}</p>
@@ -1677,6 +1737,19 @@ const {
               laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
               iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
             }));
+            if (Array.isArray(json.data.settings) && json.data.settings[0]) {
+              const rc = json.data.settings[0];
+              setSettings(prev => ({
+                ...prev,
+                appName: rc.appName || prev.appName,
+                wilayah: rc.wilayah || prev.wilayah,
+                kodeSurat: rc.kodeSurat || prev.kodeSurat,
+                ketuaRt: rc.ketuaRt || prev.ketuaRt,
+                bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+                tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+                logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData
+              }));
+            }
             setSyncStatus('Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
             notify('Data berhasil ditarik dari Google Sheets.');
           }
@@ -1763,7 +1836,7 @@ const {
     syncModalOpen, setSyncModalOpen, showNewTrx, setShowNewTrx, newTrx, setNewTrx,
     exportKasCSV, exportIuranCSV, exportSingleWargaCSV, handlePrintKas, handlePrintIuran, handlePrintKartuWarga,
     pullFromGas, pushToGas, handleLogout, statusBadgeClass, kondisiBadgeClass,
-    notify
+    handleLogoUpload, handleSaveAppSettings, notify
   };
 
   if (!currentUser) {
@@ -1818,11 +1891,15 @@ const {
           <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center">
-                  <img src="./icon-192.png" alt="Logo" className="w-full h-full object-contain rounded-xl" />
+                <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center overflow-hidden">
+                  {settings.logoData ? (
+                    <img src={settings.logoData} alt="Logo RT" className="w-full h-full object-contain bg-white p-0.5" />
+                  ) : (
+                    <Icon name="home" className="w-5 h-5" />
+                  )}
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-slate-900">E-RT DIGITAL</div>
+                  <div className="text-sm font-extrabold text-slate-900">{settings.appName || 'E-RT DIGITAL'}</div>
                   <div className="text-[11px] text-teal-700 font-semibold">{settings.wilayah}</div>
                 </div>
               </div>
@@ -1882,6 +1959,15 @@ const {
                     ))}
                   </div>
                 </>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => { setSyncModalOpen(true); setSidebarOpen(false); }}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+                >
+                  <Icon name="edit" className="w-3.5 h-3.5 text-teal-700" /> Pengaturan RT &amp; Logo
+                </button>
               )}
               <button
                 onClick={handleLogout}
@@ -2007,4 +2093,4 @@ const {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
-        }
+                                  }
