@@ -289,7 +289,7 @@ function KasIuranPage({ app }) {
                           <div key={trx.id} className="py-2.5 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="text-xs font-bold text-slate-800 truncate">{trx.keterangan || trx.kategori}</div>
-                              <div className="text-[11px] text-slate-500">{trx.tanggal} • {trx.kategori}</div>
+                              <div className="text-[11px] text-slate-500">{String(trx.tanggal || '').slice(0, 10)} • {trx.kategori}</div>
                             </div>
                             <div className="text-right shrink-0 space-y-1">
                               <div className={`text-xs font-extrabold ${trx.tipe === 'MASUK' ? 'text-emerald-700' : 'text-rose-600'}`}>
