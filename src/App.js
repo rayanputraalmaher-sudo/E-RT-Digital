@@ -160,6 +160,8 @@ const {
       const [qrisCatatan, setQrisCatatan] = useState('');
       const [qrisBuktiData, setQrisBuktiData] = useState('');
       const [qrisBuktiName, setQrisBuktiName] = useState('');
+      const [profilEditOpen, setProfilEditOpen] = useState(false);
+      const [profilForm, setProfilForm] = useState({ foto: '', telepon: '', username: '', pin: '', showPin: false });
       const [reportModal, setReportModal] = useState(null);
       const [kartuWarga, setKartuWarga] = useState(null);
       const [syncModalOpen, setSyncModalOpen] = useState(false);
@@ -230,6 +232,123 @@ const {
           img.src = String(reader.result || '');
         };
         reader.readAsDataURL(file);
+      };
+
+      const findLinkedWargaForUser = (userObj) => {
+        if (!userObj) return null;
+        const list = db.warga || [];
+        if (userObj.warga_id) {
+          const byId = list.find(w => String(w.id || '') === String(userObj.warga_id));
+          if (byId) return byId;
+        }
+        if (userObj.no_kk) {
+          const byKK = list.find(w => normalizeKey(w.no_kk) === normalizeKey(userObj.no_kk));
+          if (byKK) return byKK;
+        }
+        const nm = String(userObj.nama || '').trim().toLowerCase();
+        if (nm) {
+          const byName = list.find(w => String(w.kepala_keluarga || '').trim().toLowerCase() === nm);
+          if (byName) return byName;
+        }
+        return null;
+      };
+
+      const openProfilEdit = () => {
+        if (!currentUser) return;
+        const linked = findLinkedWargaForUser(currentUser);
+        setProfilForm({
+          foto: currentUser.foto || linked?.foto || '',
+          telepon: linked?.telepon || currentUser.telepon || '',
+          username: currentUser.username || '',
+          pin: currentUser.pin || '',
+          showPin: false
+        });
+        setProfilEditOpen(true);
+      };
+
+      const handleProfilFotoUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 192;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            // Center-crop square
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            setProfilForm(prev => ({ ...prev, foto: dataUrl }));
+            notify('Foto profil siap! Klik "Simpan Profil" untuk menyimpan.');
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleSaveProfil = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (!currentUser) return;
+        const cleanUser = String(profilForm.username || '').trim().replace(/\s+/g, '_').toLowerCase();
+        const cleanPin = String(profilForm.pin || '').trim();
+        const cleanTelp = String(profilForm.telepon || '').trim();
+        const cleanFoto = profilForm.foto || '';
+
+        if (!cleanUser) {
+          notify('Username akun tidak boleh kosong.');
+          return;
+        }
+        if (!cleanPin) {
+          notify('Password / PIN tidak boleh kosong.');
+          return;
+        }
+        const duplicate = (db.users || []).some(
+          u => String(u.id) !== String(currentUser.id) && String(u.username || '').toLowerCase() === cleanUser
+        );
+        if (duplicate) {
+          notify(`Username "@${cleanUser}" sudah dipakai akun lain.`);
+          return;
+        }
+
+        const linkedWarga = findLinkedWargaForUser(currentUser);
+        const updatedUser = {
+          ...currentUser,
+          username: cleanUser,
+          pin: cleanPin,
+          telepon: cleanTelp,
+          foto: cleanFoto,
+          warga_id: currentUser.warga_id || (linkedWarga ? linkedWarga.id : '')
+        };
+
+        const nextUsers = (db.users || []).map(u =>
+          String(u.id) === String(currentUser.id) ? updatedUser : u
+        );
+
+        const nextWarga = linkedWarga
+          ? (db.warga || []).map(w =>
+              String(w.id) === String(linkedWarga.id)
+                ? { ...w, telepon: cleanTelp, foto: cleanFoto }
+                : w
+            )
+          : db.warga;
+
+        setCurrentUser(updatedUser);
+        try { localStorage.setItem('ert_digital_session_v3', JSON.stringify(updatedUser)); } catch {}
+        commitDb(
+          { ...db, users: nextUsers, warga: nextWarga },
+          linkedWarga
+            ? 'Profil, foto, telepon & password disimpan dan otomatis disinkronkan ke Data Warga!'
+            : 'Profil, foto, telepon & password berhasil disimpan!'
+        );
+        setProfilEditOpen(false);
       };
 
       const handleSaveAppSettings = (e) => {
@@ -2472,24 +2591,142 @@ const {
                 </div>
               )}
 
-              {activeMenu === 'profil' && (
+              {activeMenu === 'profil' && (() => {
+                const linkedWarga = findLinkedWargaForUser(currentUser);
+                const displayFoto = currentUser.foto || linkedWarga?.foto || '';
+                const displayTelp = linkedWarga?.telepon || currentUser.telepon || '';
+                return (
                 <div className="space-y-4">
                   <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-teal-700 text-white flex items-center justify-center overflow-hidden shrink-0">
-                      {settings.logoData ? (
-                        <img src={settings.logoData} alt="Logo RT" className="w-full h-full object-contain bg-white p-1" />
+                    <button
+                      type="button"
+                      onClick={openProfilEdit}
+                      title="Ubah foto & profil"
+                      className="relative w-16 h-16 rounded-2xl bg-teal-700 text-white flex items-center justify-center overflow-hidden shrink-0 border-2 border-teal-100 shadow-sm hover:opacity-90 transition"
+                    >
+                      {displayFoto ? (
+                        <img src={displayFoto} alt="Foto Profil" className="w-full h-full object-cover" />
                       ) : (
-                        <Icon name="user" className="w-7 h-7" />
+                        <Icon name="user" className="w-8 h-8" />
                       )}
-                    </div>
+                      <span className="absolute bottom-0 inset-x-0 bg-black/50 text-[9px] font-bold py-0.5 text-center">Edit</span>
+                    </button>
                     <div className="min-w-0 flex-1">
                       <div className="text-base font-extrabold text-slate-900 truncate">{currentUser.nama}</div>
                       <div className="text-xs text-slate-500 truncate">@{currentUser.username} • {settings.wilayah}</div>
+                      {displayTelp && (
+                        <div className="text-[11px] font-semibold text-teal-700 mt-0.5 truncate">{displayTelp}</div>
+                      )}
                       <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-800">
                         {currentUser.role}
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => (profilEditOpen ? setProfilEditOpen(false) : openProfilEdit())}
+                      className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold shrink-0"
+                    >
+                      {profilEditOpen ? 'Tutup' : 'Edit Profil'}
+                    </button>
                   </div>
+
+                  {profilEditOpen && (
+                    <form onSubmit={handleSaveProfil} className="bg-white border border-teal-200 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div>
+                          <div className="text-sm font-extrabold text-slate-900">Edit Profil &amp; Akun</div>
+                          <div className="text-[11px] text-slate-500">
+                            {linkedWarga
+                              ? `Terhubung otomatis dengan Data Warga (${linkedWarga.kepala_keluarga}).`
+                              : 'Perbarui foto, nomor telepon, username & password akun Anda.'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div className="w-14 h-14 rounded-2xl bg-teal-700 text-white flex items-center justify-center overflow-hidden shrink-0">
+                          {profilForm.foto ? (
+                            <img src={profilForm.foto} alt="Preview Foto" className="w-full h-full object-cover" />
+                          ) : (
+                            <Icon name="user" className="w-7 h-7" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="text-xs font-bold text-slate-800">Foto Profil</div>
+                          <input type="file" accept="image/*" onChange={handleProfilFotoUpload} className="text-[11px] w-full" />
+                          {profilForm.foto && (
+                            <button
+                              type="button"
+                              onClick={() => setProfilForm(prev => ({ ...prev, foto: '' }))}
+                              className="text-[10px] font-bold text-rose-600 hover:underline"
+                            >
+                              Hapus Foto
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="sm:col-span-2">
+                          <label className="block font-bold text-slate-700 mb-1">Nomor Telepon / WhatsApp</label>
+                          <input
+                            type="tel"
+                            value={profilForm.telepon}
+                            onChange={e => setProfilForm(prev => ({ ...prev, telepon: e.target.value }))}
+                            placeholder="Contoh: 081234567890"
+                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Username Akun</label>
+                          <input
+                            type="text"
+                            value={profilForm.username}
+                            onChange={e => setProfilForm(prev => ({ ...prev, username: e.target.value }))}
+                            placeholder="username"
+                            required
+                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Password / PIN</label>
+                          <div className="relative">
+                            <input
+                              type={profilForm.showPin ? 'text' : 'password'}
+                              value={profilForm.pin}
+                              onChange={e => setProfilForm(prev => ({ ...prev, pin: e.target.value }))}
+                              placeholder="Password / PIN"
+                              required
+                              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 pr-10 text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setProfilForm(prev => ({ ...prev, showPin: !prev.showPin }))}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                            >
+                              <Icon name={profilForm.showPin ? 'eyeOff' : 'eye'} className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setProfilEditOpen(false)}
+                          className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs"
+                        >
+                          Simpan Profil
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
                   <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
                     <button
@@ -2567,7 +2804,8 @@ const {
                     <Icon name="logout" className="w-4 h-4" /> Keluar Akun
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </main>
           </div>
 
