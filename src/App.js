@@ -306,7 +306,11 @@ const {
                 tag: 'ert-notif-' + Date.now(),
                 renotify: true,
                 requireInteraction: false,
-                data: { url }
+                data: {
+                  url: /^https?:\/\//i.test(url || '')
+                    ? url
+                    : 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/' + String(url || './').replace(/^\.\//, '')
+                }
               });
               return;
             }
