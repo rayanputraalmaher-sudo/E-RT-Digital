@@ -2398,7 +2398,26 @@ const {
                       </div>
                       <button
                         type="button"
-                        onClick={() => { setActiveMenu('kas'); setKasTab('matriks'); }}
+                        onClick={() => {
+                          const list = iuranRows || [];
+                          let targetRow = null;
+                          if (currentUser?.warga_id) {
+                            targetRow = list.find(r => String(r.warga_id || '') === String(currentUser.warga_id));
+                          }
+                          if (!targetRow && currentUser?.no_kk) {
+                            targetRow = list.find(r => normalizeKey(r.no_kk) === normalizeKey(currentUser.no_kk));
+                          }
+                          if (!targetRow) {
+                            const nm = String(currentUser?.nama || '').trim().toLowerCase();
+                            targetRow = list.find(r => String(r.kepala_keluarga || '').trim().toLowerCase() === nm);
+                          }
+                          if (!targetRow) targetRow = list[0] || null;
+                          if (targetRow) {
+                            setKartuWarga(targetRow);
+                          } else {
+                            notify('Data kartu iuran tidak ditemukan.');
+                          }
+                        }}
                         className="text-xs font-bold text-teal-700 hover:underline shrink-0"
                       >
                         Lihat Kartu Iuran
@@ -2423,7 +2442,7 @@ const {
                             <div key={trx.id} className="py-2.5 flex items-center justify-between gap-3">
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-slate-800 truncate">{trx.keterangan || trx.kategori}</div>
-                                <div className="text-[11px] text-slate-500">{trx.tanggal} • {trx.kategori}</div>
+                                <div className="text-[11px] text-slate-500">{String(trx.tanggal || '').slice(0, 10)} • {trx.kategori}</div>
                               </div>
                               <div className="text-right shrink-0 space-y-1">
                                 <div className={`text-xs font-extrabold ${trx.tipe === 'MASUK' ? 'text-emerald-700' : 'text-rose-600'}`}>
