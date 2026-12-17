@@ -308,24 +308,46 @@ const {
       };
 
       const requestNotifPermission = async () => {
+        const showTestPopup = () => {
+          triggerBrowserNotif(
+            `Tes Notifikasi ${settings.appName || 'E-RT DIGITAL'}`,
+            `Notifikasi layar utama ${settings.wilayah} aktif & berdering!`,
+            './?menu=pengumuman'
+          );
+        };
+
         if (!window.OneSignalDeferred) {
-          notify('OneSignal belum siap, coba beberapa detik lagi.');
+          if (typeof Notification !== 'undefined') {
+            const perm = await Notification.requestPermission();
+            setNotifPermission(perm);
+            if (perm === 'granted') {
+              showTestPopup();
+              notify('Tes notifikasi pop-up & dering dikirim!');
+              return;
+            }
+          }
+          notify('Izin notifikasi belum aktif di browser.');
           return;
         }
+
         window.OneSignalDeferred.push(async function(OneSignal) {
           try {
             await OneSignal.Notifications.requestPermission();
-            const granted = Boolean(OneSignal.Notifications.permission);
+            const granted = Boolean(OneSignal.Notifications.permission) || (typeof Notification !== 'undefined' && Notification.permission === 'granted');
             setNotifPermission(granted ? 'granted' : 'denied');
             if (granted) {
-              playNotifRing();
-              notify('Notifikasi dering OneSignal aktif & responsif!');
+              showTestPopup();
               if (currentUser) await savePushTokenForUser(currentUser);
+              if (settings.gasUrl) {
+                fetch(`${settings.gasUrl}?action=testnotif`).catch(() => {});
+              }
+              notify('Tes notifikasi pop-up & OneSignal dikirim!');
             } else {
               notify('Izin notifikasi ditolak di browser.');
             }
           } catch {
-            notify('Gagal meminta izin notifikasi.');
+            showTestPopup();
+            notify('Tes pop-up lokal dikirim (cek izin OneSignal).');
           }
         });
       };
