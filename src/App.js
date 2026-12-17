@@ -2275,19 +2275,19 @@ const {
           </aside>
 
           <div className="flex-1 flex flex-col min-w-0">
-            <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+            <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-white px-4 py-3 flex items-center justify-between gap-2 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
-                <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-xl hover:bg-slate-100 relative">
+                <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-xl text-slate-200 hover:bg-slate-800 relative">
                   <Icon name="menu" />
                   {notifCounts.total > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-600" />
+                    <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-900" />
                   )}
                 </button>
                 <div className="min-w-0">
-                  <h2 className="text-base font-extrabold text-slate-900 truncate">
+                  <h2 className="text-base font-extrabold text-white truncate">
                     {MENUS.find(m => m.id === activeMenu)?.label || (activeMenu === 'riwayat' ? 'Riwayat & Layanan' : activeMenu === 'profil' ? 'Profil & Pengaturan' : 'E-RT Digital')}
                   </h2>
-                  <p className="text-[11px] text-slate-500 truncate">{settings.wilayah}</p>
+                  <p className="text-[11px] text-sky-300 font-semibold truncate">{settings.wilayah}</p>
                 </div>
               </div>
 
@@ -2301,7 +2301,7 @@ const {
                         : (notifCounts.pengumuman > 0 ? 'pengumuman' : notifCounts.pengaduan > 0 ? 'pengaduan' : notifCounts.surat > 0 ? 'surat' : 'kegiatan');
                       handleSelectMenu(targetMenu);
                     }}
-                    className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold"
+                    className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/40 text-xs font-bold"
                   >
                     <Icon name="bell" className="w-4 h-4" />
                     <span>{notifCounts.total}</span>
@@ -2309,16 +2309,16 @@ const {
                 )}
                 <button
                   onClick={() => setSyncModalOpen(true)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30 text-xs font-semibold"
                 >
                   <Icon name="cloud" className="w-4 h-4" />
                   <span className="hidden sm:inline">{syncStatus}</span>
                 </button>
                 <div className="text-right hidden sm:block">
-                  <div className="text-xs font-bold text-slate-800">{currentUser.nama}</div>
-                  <div className="text-[10px] text-slate-500">@{currentUser.username}</div>
+                  <div className="text-xs font-bold text-white">{currentUser.nama}</div>
+                  <div className="text-[10px] text-slate-400">@{currentUser.username}</div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-purple-100 text-purple-800">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-purple-500/25 text-purple-200 border border-purple-400/30">
                   {currentUser.role}
                 </span>
               </div>
@@ -2614,8 +2614,25 @@ const {
                 onClick={() => openQrisModal()}
                 className="flex flex-col items-center justify-end h-full pb-1.5 relative group"
               >
-                <span className="absolute -top-6 w-14 h-14 rounded-2xl bg-gradient-to-b from-sky-400 to-sky-600 text-white shadow-lg shadow-sky-900/50 border-4 border-slate-900 flex items-center justify-center group-active:scale-95 transition">
-                  <Icon name="qris" className="w-7 h-7" />
+                <span
+                  className="absolute -top-7 w-[68px] h-[54px] rounded-[24px] flex items-center justify-center p-1.5 transition active:scale-95"
+                  style={{
+                    background: 'linear-gradient(180deg, #334155 0%, #0f172a 100%)',
+                    boxShadow: '0 -3px 10px rgba(15, 23, 42, 0.55), 0 8px 18px rgba(0, 0, 0, 0.55)'
+                  }}
+                >
+                  <span
+                    className="w-full h-full rounded-[18px] flex items-center justify-center text-white"
+                    style={{
+                      background: 'radial-gradient(circle at 50% 25%, #7dd3fc 0%, #25a5e8 48%, #0284c7 100%)',
+                      boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.55), inset 0 -4px 6px rgba(3, 105, 161, 0.65), 0 4px 12px rgba(14, 165, 233, 0.45)'
+                    }}
+                  >
+                    <svg className="w-7 h-7 drop-shadow-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.4}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 9V7a3 3 0 013-3h2M15 4h2a3 3 0 013 3v2M20 15v2a3 3 0 01-3 3h-2M9 20H7a3 3 0 01-3-3v-2" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 12h16" />
+                    </svg>
+                  </span>
                 </span>
                 <span className="text-[10px] font-extrabold text-sky-300 mt-auto">QRIS</span>
               </button>
@@ -2626,7 +2643,9 @@ const {
                 className="relative flex flex-col items-center justify-center gap-0.5 py-1 transition"
               >
                 <span className={`relative px-3.5 py-1 rounded-full transition ${activeMenu === 'riwayat' ? 'bg-sky-500/20 text-sky-400' : 'text-slate-400'}`}>
-                  <Icon name="receipt" className="w-5 h-5" />
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12l2-1.5L9 19l3-1.5L15 19l2-1.5L19 19V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 11h6M9 15h4" />
+                  </svg>
                   {notifCounts.total > 0 && (
                     <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-rose-500" />
                   )}
