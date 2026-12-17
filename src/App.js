@@ -2330,37 +2330,39 @@ const {
 
               {activeMenu === 'kas' && <KasIuranPage app={app} />}
               {activeMenu === 'dashboard' && (
-                <div className="space-y-5">
+                <div className="space-y-3.5">
                   <DashboardPage app={app} />
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-                    <div>
-                      <h3 className="font-extrabold text-slate-900">Layanan &amp; Informasi RT</h3>
-                      <p className="text-xs text-slate-500">Pilih menu layanan warga dan pengumuman lingkungan.</p>
+                  <div className="bg-white border border-slate-200/90 shadow-sm rounded-2xl p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">Layanan &amp; Informasi RT</h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Akses cepat layanan warga &amp; info lingkungan</p>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                       {[
-                        { id: 'surat', label: 'Layanan Surat', desc: 'Pengajuan & unduh', icon: 'doc', badge: notifCounts.surat, color: 'bg-teal-50 text-teal-700' },
-                        { id: 'pengumuman', label: 'Pengumuman', desc: 'Info terbaru RT', icon: 'megaphone', badge: notifCounts.pengumuman, color: 'bg-amber-50 text-amber-700' },
-                        { id: 'kegiatan', label: 'Agenda Kegiatan', desc: 'Jadwal kerja bakti', icon: 'calendar', badge: notifCounts.kegiatan, color: 'bg-sky-50 text-sky-700' },
-                        { id: 'pengaduan', label: 'Pengaduan', desc: 'Lapor & tanggapan', icon: 'alert', badge: notifCounts.pengaduan, color: 'bg-rose-50 text-rose-700' },
-                        { id: 'tamu', label: 'Buku Tamu', desc: 'Catat tamu datang', icon: 'book', badge: 0, color: 'bg-indigo-50 text-indigo-700' },
-                        { id: 'inventaris', label: 'Inventaris RT', desc: 'Aset & barang RT', icon: 'box', badge: 0, color: 'bg-emerald-50 text-emerald-700' }
+                        { id: 'surat', label: 'Surat', desc: 'Pengajuan', icon: 'doc', badge: notifCounts.surat, color: 'bg-teal-50 text-teal-700 border-teal-100' },
+                        { id: 'pengumuman', label: 'Pengumuman', desc: 'Info RT', icon: 'megaphone', badge: notifCounts.pengumuman, color: 'bg-amber-50 text-amber-700 border-amber-100' },
+                        { id: 'kegiatan', label: 'Kegiatan', desc: 'Agenda', icon: 'calendar', badge: notifCounts.kegiatan, color: 'bg-sky-50 text-sky-700 border-sky-100' },
+                        { id: 'pengaduan', label: 'Pengaduan', desc: 'Laporan', icon: 'alert', badge: notifCounts.pengaduan, color: 'bg-rose-50 text-rose-700 border-rose-100' },
+                        { id: 'tamu', label: 'Buku Tamu', desc: 'Kunjungan', icon: 'book', badge: 0, color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
+                        { id: 'inventaris', label: 'Inventaris', desc: 'Aset RT', icon: 'box', badge: 0, color: 'bg-emerald-50 text-emerald-700 border-emerald-100' }
                       ].map(item => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => handleSelectMenu(item.id)}
-                          className="relative p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition flex items-start gap-2.5"
+                          className="relative group py-3 px-1.5 sm:px-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-teal-300 hover:shadow-sm transition flex flex-col items-center justify-center text-center gap-1.5 active:scale-[0.97]"
                         >
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
-                            <Icon name={item.icon} className="w-4 h-4" />
+                          <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 transition group-hover:scale-105 ${item.color}`}>
+                            <Icon name={item.icon} className="w-5 h-5" />
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-extrabold text-slate-900 truncate">{item.label}</div>
-                            <div className="text-[10px] text-slate-500 truncate">{item.desc}</div>
+                          <div className="space-y-0.5">
+                            <div className="text-[11.5px] font-bold text-slate-800 leading-tight">{item.label}</div>
+                            <div className="text-[9.5px] font-medium text-slate-500 leading-tight">{item.desc}</div>
                           </div>
                           {item.badge > 0 && (
-                            <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">
+                            <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full text-[9.5px] font-extrabold bg-rose-600 text-white shadow-sm">
                               {item.badge}
                             </span>
                           )}
