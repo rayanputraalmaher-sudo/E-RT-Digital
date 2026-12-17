@@ -1955,7 +1955,7 @@ const {
   return (
         <div className="min-h-screen flex bg-slate-50 text-slate-800">
           {toast && (
-            <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+            <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center">
               {toast}
             </div>
           )}
