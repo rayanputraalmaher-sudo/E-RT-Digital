@@ -36,7 +36,11 @@ function Modals({ app }) {
     syncModalOpen, setSyncModalOpen, showNewTrx, setShowNewTrx, newTrx, setNewTrx,
     exportKasCSV, exportIuranCSV, exportSingleWargaCSV, handlePrintKas, handlePrintIuran, handlePrintKartuWarga,
     pullFromGas, pushToGas, handleLogout, statusBadgeClass, kondisiBadgeClass,
-    handleLogoUpload, handleSaveAppSettings,
+    handleLogoUpload, handleQrisUpload, handleSaveAppSettings,
+    qrisModalOpen, setQrisModalOpen, qrisSelectedMonths, setQrisSelectedMonths,
+    qrisWargaId, setQrisWargaId, qrisCatatan, setQrisCatatan,
+    openQrisModal, handleSubmitQrisPayment,
+    qrisBuktiData, setQrisBuktiData, qrisBuktiName, setQrisBuktiName, handleQrisBuktiUpload,
     liveWargaReportRows, activeArchiveReport, activeArchiveRows, editingWargaAge, notify
   } = app;
   const {
@@ -1240,9 +1244,42 @@ function Modals({ app }) {
                           </button>
                         )}
                       </div>
+                      <div className="p-2.5 rounded-xl bg-white border border-sky-200 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-14 h-14 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center overflow-hidden shrink-0">
+                              {settings.qrisData ? (
+                                <img src={settings.qrisData} alt="Preview QRIS" className="w-full h-full object-contain bg-white" />
+                              ) : (
+                                <Icon name="qris" className="w-6 h-6" />
+                              )}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-800">QRIS Pembayaran Iuran (Non-Tunai)</div>
+                              <div className="text-[10px] text-slate-500">Upload foto/screenshot QRIS RT agar warga bisa bayar iuran lewat tombol QRIS.</div>
+                              <input type="file" accept="image/*" onChange={handleQrisUpload} className="text-[11px] mt-1 max-w-[210px]" />
+                            </div>
+                          </div>
+                          {settings.qrisData && (
+                            <button type="button" onClick={() => setSettings(s => ({ ...s, qrisData: '' }))} className="text-[11px] font-bold text-rose-600 hover:underline">
+                              Hapus QRIS
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block font-bold text-slate-600 mb-0.5 text-[11px]">Nama Merchant QRIS (Opsional)</label>
+                            <input type="text" value={settings.qrisMerchant || ''} onChange={e => setSettings(s => ({ ...s, qrisMerchant: e.target.value }))} placeholder={`KAS ${settings.wilayah || 'RT'}`} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs" />
+                          </div>
+                          <div>
+                            <label className="block font-bold text-slate-600 mb-0.5 text-[11px]">Atau URL Gambar QRIS (Opsional)</label>
+                            <input type="url" value={/^https?:\/\//i.test(settings.qrisData || '') ? settings.qrisData : ''} onChange={e => setSettings(s => ({ ...s, qrisData: e.target.value.trim() }))} placeholder="https://.../qris.png" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs" />
+                          </div>
+                        </div>
+                      </div>
                       <div className="flex justify-end">
                         <button type="submit" className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs">
-                          Simpan Pengaturan &amp; Logo
+                          Simpan Pengaturan, Logo &amp; QRIS
                         </button>
                       </div>
                     </form>
@@ -1307,6 +1344,193 @@ function Modals({ app }) {
               </div>
             </div>
           )}
+
+          {qrisModalOpen && (() => {
+            const selectedRow = (iuranRows || []).find(r => String(r.warga_id || r.id || '') === String(qrisWargaId)) || null;
+            const tarif = Number(settings.tarifIuran) || 0;
+            const validSelected = qrisSelectedMonths.filter(k => selectedRow && !selectedRow[k]);
+            const totalBayarQris = validSelected.length * tarif;
+            const toggleQrisMonth = (k) => {
+              if (!selectedRow || selectedRow[k]) return;
+              setQrisSelectedMonths(prev =>
+                prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]
+              );
+            };
+            return (
+              <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                <form onSubmit={handleSubmitQrisPayment} className="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center">
+                        <Icon name="qris" className="w-5 h-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-extrabold text-sm text-slate-900">Bayar Iuran via QRIS</h3>
+                        <p className="text-[11px] text-slate-500">{settings.qrisMerchant || `KAS ${settings.wilayah}`}</p>
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => setQrisModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-700">
+                      <Icon name="close" />
+                    </button>
+                  </div>
+
+                  {settings.qrisData ? (
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col items-center gap-2 text-center">
+                      <img src={settings.qrisData} alt="QRIS RT" className="w-56 h-56 object-contain rounded-xl bg-white border border-slate-200 p-1" />
+                      <div className="text-[11px] text-slate-600">
+                        Scan dengan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking.
+                      </div>
+                      <a
+                        href={settings.qrisData}
+                        download="QRIS-E-RT.jpg"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        <Icon name="download" className="w-3.5 h-3.5" /> Simpan Gambar QRIS
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center space-y-2">
+                      <div className="text-xs font-bold text-amber-900">Gambar QRIS belum disematkan oleh Admin.</div>
+                      <p className="text-[11px] text-amber-800">
+                        Admin dapat mengunggah gambar QRIS melalui menu <strong>Pengaturan RT, Logo &amp; QRIS</strong>.
+                      </p>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => { setQrisModalOpen(false); setSyncModalOpen(true); }}
+                          className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold"
+                        >
+                          Upload QRIS Sekarang
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Kartu Iuran Warga</label>
+                      {isWarga ? (
+                        <div className="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 font-bold text-slate-800">
+                          {selectedRow ? `${selectedRow.kepala_keluarga} (Blok ${selectedRow.blok || '-'})` : currentUser.nama}
+                        </div>
+                      ) : (
+                        <select
+                          value={qrisWargaId}
+                          onChange={e => {
+                            const nextId = e.target.value;
+                            setQrisWargaId(nextId);
+                            const nextRow = (iuranRows || []).find(r => String(r.warga_id || r.id || '') === nextId);
+                            const firstUnpaid = nextRow ? MONTH_KEYS.find(k => !nextRow[k]) : null;
+                            setQrisSelectedMonths(firstUnpaid ? [firstUnpaid] : []);
+                          }}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold"
+                        >
+                          {(iuranRows || []).map(r => (
+                            <option key={String(r.warga_id || r.id)} value={String(r.warga_id || r.id)}>
+                              {r.kepala_keluarga} (Blok {r.blok || '-'})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1.5">
+                        Pilih Bulan yang Dibayar ({formatRp(tarif)}/bulan)
+                      </label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {MONTH_KEYS.map((mk, idx) => {
+                          const isPaid = selectedRow && Boolean(selectedRow[mk]);
+                          const isSelected = qrisSelectedMonths.includes(mk);
+                          return (
+                            <button
+                              key={mk}
+                              type="button"
+                              disabled={isPaid}
+                              onClick={() => toggleQrisMonth(mk)}
+                              className={`py-2 px-1 rounded-xl text-[11px] font-bold border transition ${
+                                isPaid
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700 cursor-not-allowed'
+                                  : isSelected
+                                  ? 'bg-sky-500 border-sky-600 text-white shadow-sm'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              {MONTHS[idx]} {isPaid ? '✓' : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200">
+                      <span className="font-bold text-sky-900">Total Transfer QRIS</span>
+                      <span className="text-base font-extrabold text-sky-700">{formatRp(totalBayarQris)}</span>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Catatan / Nama Pengirim (Opsional)</label>
+                      <input
+                        type="text"
+                        value={qrisCatatan}
+                        onChange={e => setQrisCatatan(e.target.value)}
+                        placeholder="Misal: a.n. Budi via GoPay"
+                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 space-y-2">
+                      <label className="block font-bold text-slate-700">Upload Bukti Transfer QRIS</label>
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                          {qrisBuktiData ? (
+                            <img src={qrisBuktiData} alt="Preview Bukti" className="w-full h-full object-cover" />
+                          ) : (
+                            <Icon name="upload" className="w-5 h-5 text-slate-400" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleQrisBuktiUpload}
+                            className="text-[11px] w-full"
+                          />
+                          {qrisBuktiName && (
+                            <div className="flex items-center justify-between gap-2 mt-1">
+                              <span className="text-[10px] text-emerald-700 font-bold truncate">{qrisBuktiName}</span>
+                              <button
+                                type="button"
+                                onClick={() => { setQrisBuktiData(''); setQrisBuktiName(''); }}
+                                className="text-[10px] font-bold text-rose-600 hover:underline shrink-0"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={validSelected.length === 0}
+                    className={`w-full py-2.5 rounded-xl font-extrabold text-xs text-white transition ${
+                      validSelected.length === 0
+                        ? 'bg-slate-300 cursor-not-allowed'
+                        : 'bg-teal-700 hover:bg-teal-800 shadow-sm'
+                    }`}
+                  >
+                    Saya Sudah Bayar • Catat ke Kartu Iuran
+                  </button>
+                  <p className="text-[10px] text-slate-500 text-center">
+                    Setelah dikonfirmasi, bulan terpilih otomatis tercentang di Kartu Iuran, tercatat di Buku Kas, dan notifikasi dikirim ke Admin/Bendahara untuk verifikasi mutasi.
+                  </p>
+                </form>
+              </div>
+            );
+          })()}
 
       </>
   );
