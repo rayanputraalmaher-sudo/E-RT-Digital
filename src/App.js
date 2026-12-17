@@ -291,9 +291,10 @@ const {
             if (!reg) reg = await navigator.serviceWorker.getRegistration('./');
             if (!reg) reg = await navigator.serviceWorker.getRegistration();
             if (!reg) {
-              reg = await Promise.race([
+              reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+              await Promise.race([
                 navigator.serviceWorker.ready,
-                new Promise((_, reject) => setTimeout(() => reject(new Error('SW belum terdaftar')), 2500))
+                new Promise((resolve) => setTimeout(resolve, 2000))
               ]);
             }
             if (reg && reg.showNotification) {
@@ -2185,4 +2186,8 @@ const {
       </AppErrorBoundary>
     );
 
-    // Service Worker (sw.js) didaftarkan otomatis oleh OneSignal SDK
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
