@@ -2325,65 +2325,17 @@ const {
             </header>
 
             <main className="flex-1 p-4 sm:p-6 pb-28 max-w-6xl w-full mx-auto space-y-5">
-              {notifCounts.total > 0 && (
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
-                  <div className="flex items-center gap-2">
-                    <Icon name="bell" className="w-4 h-4 text-amber-700 shrink-0" />
-                    <span>
-                      Ada <strong>{notifCounts.total} pembaruan</strong> untuk Anda:
-                      {notifCounts.pengaduan > 0 ? ` ${notifCounts.pengaduan} ${isWarga ? 'tanggapan/status pengaduan' : 'pengaduan warga'},` : ''}
-                      {notifCounts.pengumuman > 0 ? ` ${notifCounts.pengumuman} informasi/pengumuman admin,` : ''}
-                      {notifCounts.surat > 0 ? ` ${notifCounts.surat} surat,` : ''}
-                      {notifCounts.kegiatan > 0 ? ` ${notifCounts.kegiatan} agenda kegiatan.` : ''}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {notifPermission !== 'granted' && (
-                      <button
-                        type="button"
-                        onClick={requestNotifPermission}
-                        className="px-3 py-1 rounded-lg bg-teal-700 text-white font-bold text-[11px]"
-                      >
-                        Izinkan Notifikasi
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => markMenuAsSeen(activeMenu)}
-                      className="px-3 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px]"
-                    >
-                      Tandai Dibaca
-                    </button>
-                  </div>
-                </div>
-              )}
+
 
 
               {activeMenu === 'kas' && <KasIuranPage app={app} />}
-              {activeMenu === 'dashboard' && <DashboardPage app={app} />}
-              {activeMenu === 'warga' && <WargaPage app={app} />}
-              {activeMenu === 'akun' && isAdmin && <KelolaAkunPage app={app} />}
-              {activeMenu === 'surat' && <SuratPage app={app} />}
-              {activeMenu === 'pengumuman' && <PengumumanPage app={app} />}
-              {activeMenu === 'kegiatan' && <KegiatanPage app={app} />}
-              {activeMenu === 'tamu' && <TamuPage app={app} />}
-              {activeMenu === 'pengaduan' && <PengaduanPage app={app} />}
-              {activeMenu === 'inventaris' && <InventarisPage app={app} />}
-              {activeMenu === 'riwayat' && (
+              {activeMenu === 'dashboard' && (
                 <div className="space-y-5">
+                  <DashboardPage app={app} />
                   <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <h3 className="font-extrabold text-slate-900">Layanan &amp; Informasi RT</h3>
-                        <p className="text-xs text-slate-500">Pilih menu layanan warga dan pengumuman lingkungan.</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openQrisModal()}
-                        className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
-                      >
-                        <Icon name="qris" className="w-4 h-4" /> Bayar QRIS
-                      </button>
+                    <div>
+                      <h3 className="font-extrabold text-slate-900">Layanan &amp; Informasi RT</h3>
+                      <p className="text-xs text-slate-500">Pilih menu layanan warga dan pengumuman lingkungan.</p>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {[
@@ -2416,6 +2368,19 @@ const {
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
+              {activeMenu === 'warga' && <WargaPage app={app} />}
+              {activeMenu === 'akun' && isAdmin && <KelolaAkunPage app={app} />}
+              {activeMenu === 'surat' && <SuratPage app={app} />}
+              {activeMenu === 'pengumuman' && <PengumumanPage app={app} />}
+              {activeMenu === 'kegiatan' && <KegiatanPage app={app} />}
+              {activeMenu === 'tamu' && <TamuPage app={app} />}
+              {activeMenu === 'pengaduan' && <PengaduanPage app={app} />}
+              {activeMenu === 'inventaris' && <InventarisPage app={app} />}
+              {activeMenu === 'riwayat' && (
+                <div className="space-y-5">
+
 
                   <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
