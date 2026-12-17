@@ -51,7 +51,9 @@ const {
       const [settings, setSettings] = useState(() => {
         try {
           const saved = localStorage.getItem('ert_digital_settings_v3');
-          return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+          if (!saved) return DEFAULT_SETTINGS;
+          const parsed = JSON.parse(saved);
+          return { ...DEFAULT_SETTINGS, ...parsed, gasUrl: parsed.gasUrl || DEFAULT_SETTINGS.gasUrl };
         } catch {
           return DEFAULT_SETTINGS;
         }
@@ -248,7 +250,33 @@ const {
         setTimeout(() => setToast(''), 3500);
       };
 
+      const playNotifRing = () => {
+        try {
+          if (navigator.vibrate) {
+            navigator.vibrate([250, 100, 250, 100, 350]);
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [880, 1175, 880, 1175].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.18);
+            gain.gain.setValueAtTime(0.001, now + i * 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + i * 0.18 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.18);
+            osc.stop(now + i * 0.18 + 0.17);
+          });
+        } catch {}
+      };
+
       const triggerBrowserNotif = async (title, body, url = './') => {
+        playNotifRing();
         if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
         try {
           if ('serviceWorker' in navigator) {
@@ -268,45 +296,38 @@ const {
       };
 
       const savePushTokenForUser = async (userObj) => {
-        if (!userObj || !('serviceWorker' in navigator)) return;
-        try {
-          const reg = await navigator.serviceWorker.ready;
-          const fcmToken = await registerFcmToken(reg);
-          if (!fcmToken) return;
-          setDb(prev => {
-            const others = (prev.tokens || []).filter(t => t.fcm_token !== fcmToken);
-            const nextTokens = [
-              ...others,
-              {
-                id: 'TKN-' + Date.now().toString().slice(-5),
-                user_id: userObj.id,
-                username: userObj.username,
-                role: userObj.role,
-                fcm_token: fcmToken,
-                updated_at: new Date().toISOString()
-              }
-            ];
-            const nextDb = { ...prev, tokens: nextTokens };
-            pushDbSnapshot(nextDb, null);
-            return nextDb;
-          });
-        } catch {}
+        if (!userObj || !window.OneSignalDeferred) return;
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            await OneSignal.User.addTags({
+              role: String(userObj.role || 'WARGA').toUpperCase(),
+              username: String(userObj.username || '')
+            });
+          } catch {}
+        });
       };
 
       const requestNotifPermission = async () => {
-        if (typeof Notification === 'undefined') {
-          notify('Browser ini tidak mendukung notifikasi sistem.');
+        if (!window.OneSignalDeferred) {
+          notify('OneSignal belum siap, coba beberapa detik lagi.');
           return;
         }
-        const perm = await Notification.requestPermission();
-        setNotifPermission(perm);
-        if (perm === 'granted') {
-          notify('Notifikasi layar utama HP diaktifkan.');
-          triggerBrowserNotif('E-RT DIGITAL', `Notifikasi ${settings.wilayah} aktif.`);
-          if (currentUser) await savePushTokenForUser(currentUser);
-        } else {
-          notify('Izin notifikasi ditolak atau belum diberikan.');
-        }
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            await OneSignal.Notifications.requestPermission();
+            const granted = Boolean(OneSignal.Notifications.permission);
+            setNotifPermission(granted ? 'granted' : 'denied');
+            if (granted) {
+              playNotifRing();
+              notify('Notifikasi dering OneSignal aktif & responsif!');
+              if (currentUser) await savePushTokenForUser(currentUser);
+            } else {
+              notify('Izin notifikasi ditolak di browser.');
+            }
+          } catch {
+            notify('Gagal meminta izin notifikasi.');
+          }
+        });
       };
 
       useEffect(() => {
@@ -314,6 +335,17 @@ const {
           savePushTokenForUser(currentUser);
         }
       }, [currentUser, notifPermission]);
+
+      useEffect(() => {
+        if (!window.OneSignalDeferred) return;
+        window.OneSignalDeferred.push(function(OneSignal) {
+          try {
+            OneSignal.Notifications.addEventListener('foregroundWillDisplay', () => {
+              playNotifRing();
+            });
+          } catch {}
+        });
+      }, []);
 
       const isAdmin = currentUser && currentUser.role === 'ADMIN';
       const isWarga = currentUser && currentUser.role === 'WARGA';
@@ -2089,8 +2121,4 @@ const {
       </AppErrorBoundary>
     );
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-                                  }
+    // Service Worker (sw.js) didaftarkan otomatis oleh OneSignal SDK
