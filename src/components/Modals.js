@@ -1247,53 +1247,62 @@ function Modals({ app }) {
                       </div>
                     </form>
                   )}
-                  <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="font-bold text-teal-900">Status Notifikasi Layar Utama HP</div>
-                      <div className="text-slate-600 mt-0.5">
-                        {notifPermission === 'granted'
-                          ? 'Aktif — pengumuman admin & tanggapan pengaduan muncul di layar utama HP.'
-                          : 'Belum aktif — izinkan notifikasi agar muncul di layar utama HP.'}
+                  <details className="group rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                    <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-2 bg-slate-50 hover:bg-slate-100 transition select-none">
+                      <span className="font-bold text-slate-800">Pengaturan Lanjutan (Notifikasi, Google Sheets &amp; Kode.gs)</span>
+                      <span className="text-[11px] font-bold text-teal-700 group-open:hidden">Tampilkan</span>
+                      <span className="text-[11px] font-bold text-slate-500 hidden group-open:inline">Sembunyikan</span>
+                    </summary>
+                    <div className="p-3.5 space-y-3 border-t border-slate-200">
+                      <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-teal-900">Status Notifikasi Layar Utama HP</div>
+                          <div className="text-slate-600 mt-0.5">
+                            {notifPermission === 'granted'
+                              ? 'Aktif — pengumuman admin & tanggapan pengaduan muncul di layar utama HP.'
+                              : 'Belum aktif — izinkan notifikasi agar muncul di layar utama HP.'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={requestNotifPermission}
+                          className="px-3 py-2 rounded-xl bg-teal-700 text-white font-bold shrink-0"
+                        >
+                          {notifPermission === 'granted' ? 'Uji Notifikasi' : 'Aktifkan'}
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">URL Web App Google Apps Script (/exec)</label>
+                        <input
+                          type="url"
+                          placeholder="https://script.google.com/macros/s/.../exec"
+                          value={settings.gasUrl}
+                          onChange={e => setSettings(s => ({ ...s, gasUrl: e.target.value.trim() }))}
+                          className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={pullFromGas} className="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold">Tarik Data (doGet)</button>
+                        <button onClick={pushToGas} className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold">Kirim Data (doPost)</button>
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-bold text-slate-700">Kode Backend Kode.gs (OneSignal &amp; Sheet Settings)</span>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard?.writeText(KODE_GS_TEMPLATE);
+                              notify('Kode.gs disalin ke clipboard.');
+                            }}
+                            className="text-teal-700 font-bold hover:underline"
+                          >
+                            Salin Kode.gs
+                          </button>
+                        </div>
+                        <pre className="bg-slate-900 text-emerald-300 p-3 rounded-xl text-[11px] overflow-x-auto max-h-48">{KODE_GS_TEMPLATE}</pre>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={requestNotifPermission}
-                      className="px-3 py-2 rounded-xl bg-teal-700 text-white font-bold shrink-0"
-                    >
-                      {notifPermission === 'granted' ? 'Uji Notifikasi' : 'Aktifkan'}
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">URL Web App Google Apps Script (/exec)</label>
-                    <input
-                      type="url"
-                      placeholder="https://script.google.com/macros/s/.../exec"
-                      value={settings.gasUrl}
-                      onChange={e => setSettings(s => ({ ...s, gasUrl: e.target.value.trim() }))}
-                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button onClick={pullFromGas} className="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold">Tarik Data (doGet)</button>
-                    <button onClick={pushToGas} className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold">Kirim Data (doPost)</button>
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-slate-700">Kode Backend Kode.gs (Termasuk Sheet Laporan_warga, TTL, KTP &amp; FCM)</span>
-                      <button
-                        onClick={() => {
-                          navigator.clipboard?.writeText(KODE_GS_TEMPLATE);
-                          notify('Kode.gs disalin ke clipboard.');
-                        }}
-                        className="text-teal-700 font-bold hover:underline"
-                      >
-                        Salin Kode.gs
-                      </button>
-                    </div>
-                    <pre className="bg-slate-900 text-emerald-300 p-3 rounded-xl text-[11px] overflow-x-auto max-h-48">{KODE_GS_TEMPLATE}</pre>
-                  </div>
+                  </details>
                 </div>
               </div>
             </div>
