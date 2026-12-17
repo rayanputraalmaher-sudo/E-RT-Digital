@@ -319,6 +319,8 @@ function sendOneSignalPushToRoles_(roles, title, body, targetUrl) {
         headings: { id: title, en: title },
         contents: { id: body, en: body },
         url: fullUrl,
+        chrome_web_icon: 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/icon-192.png',
+        chrome_web_badge: 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/badge-96.png',
         priority: 10,
         ttl: 86400,
         android_sound: 'default',
