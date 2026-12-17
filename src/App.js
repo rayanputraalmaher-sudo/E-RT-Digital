@@ -277,22 +277,43 @@ const {
 
       const triggerBrowserNotif = async (title, body, url = './') => {
         playNotifRing();
-        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        if (typeof Notification === 'undefined') {
+          notify('Browser ini tidak mendukung notifikasi pop-up.');
+          return;
+        }
+        if (Notification.permission !== 'granted') {
+          notify('Izin notifikasi browser belum aktif (status: ' + Notification.permission + ').');
+          return;
+        }
         try {
           if ('serviceWorker' in navigator) {
-            const reg = await navigator.serviceWorker.getRegistration();
+            let reg = await navigator.serviceWorker.getRegistration('/E-RT-Digital/');
+            if (!reg) reg = await navigator.serviceWorker.getRegistration('./');
+            if (!reg) reg = await navigator.serviceWorker.getRegistration();
+            if (!reg) {
+              reg = await Promise.race([
+                navigator.serviceWorker.ready,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('SW belum terdaftar')), 2500))
+              ]);
+            }
             if (reg && reg.showNotification) {
               await reg.showNotification(title, {
                 body,
                 icon: './icon-192.png',
                 badge: './icon-192.png',
+                vibrate: [250, 100, 250, 100, 350],
+                tag: 'ert-notif-' + Date.now(),
+                renotify: true,
+                requireInteraction: false,
                 data: { url }
               });
               return;
             }
           }
-          new Notification(title, { body, icon: './icon-192.png' });
-        } catch {}
+          notify('Service Worker tidak tersedia untuk pop-up di Chrome Android.');
+        } catch (err) {
+          notify('Pop-up gagal: ' + (err?.message || 'Service Worker bermasalah'));
+        }
       };
 
       const savePushTokenForUser = async (userObj) => {
