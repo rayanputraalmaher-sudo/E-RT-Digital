@@ -301,7 +301,7 @@ const {
               await reg.showNotification(title, {
                 body,
                 icon: './icon-192.png',
-                badge: './icon-192.png',
+                badge: './badge-96.png',
                 vibrate: [250, 100, 250, 100, 350],
                 tag: 'ert-notif-' + Date.now(),
                 renotify: true,
