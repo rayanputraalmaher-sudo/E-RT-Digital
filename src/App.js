@@ -316,40 +316,61 @@ const {
           );
         };
 
-        if (!window.OneSignalDeferred) {
-          if (typeof Notification !== 'undefined') {
-            const perm = await Notification.requestPermission();
-            setNotifPermission(perm);
-            if (perm === 'granted') {
-              showTestPopup();
-              notify('Tes notifikasi pop-up & dering dikirim!');
-              return;
-            }
-          }
-          notify('Izin notifikasi belum aktif di browser.');
+        // 1. Minta izin browser native langsung (tidak terblokir antrean OneSignal)
+        let perm = typeof Notification !== 'undefined' ? Notification.permission : 'denied';
+        if (perm === 'default' && typeof Notification !== 'undefined') {
+          try {
+            perm = await Notification.requestPermission();
+          } catch {}
+        }
+        setNotifPermission(perm);
+
+        if (perm !== 'granted') {
+          playNotifRing();
+          notify('Izin notifikasi ditolak/belum aktif di browser HP Anda.');
           return;
         }
 
-        window.OneSignalDeferred.push(async function(OneSignal) {
-          try {
-            await OneSignal.Notifications.requestPermission();
-            const granted = Boolean(OneSignal.Notifications.permission) || (typeof Notification !== 'undefined' && Notification.permission === 'granted');
-            setNotifPermission(granted ? 'granted' : 'denied');
-            if (granted) {
-              showTestPopup();
-              if (currentUser) await savePushTokenForUser(currentUser);
+        // 2. Langsung bunyikan dering + tampilkan pop-up lokal & toast seketika
+        showTestPopup();
+        notify('Tes pop-up & dering dikirim! Menghubungkan ke OneSignal...');
+
+        // 3. Sinkronkan tag ke OneSignal dengan batas waktu aman (tidak bikin macet)
+        if (window.OneSignalDeferred) {
+          let osDone = false;
+          const osTimeout = setTimeout(() => {
+            if (!osDone) {
+              notify('Pop-up lokal berhasil! (SDK OneSignal belum merespons — cek jaringan/sw.js)');
+            }
+          }, 4000);
+
+          window.OneSignalDeferred.push(async function(OneSignal) {
+            osDone = true;
+            clearTimeout(osTimeout);
+            try {
+              if (!OneSignal.Notifications.permission) {
+                await OneSignal.Notifications.requestPermission();
+              }
+              if (currentUser) {
+                await OneSignal.User.addTags({
+                  role: String(currentUser.role || 'WARGA').toUpperCase(),
+                  username: String(currentUser.username || '')
+                });
+              }
+              if (OneSignal.User?.PushSubscription?.optIn) {
+                await OneSignal.User.PushSubscription.optIn();
+              }
               if (settings.gasUrl) {
                 fetch(`${settings.gasUrl}?action=testnotif`).catch(() => {});
               }
-              notify('Tes notifikasi pop-up & OneSignal dikirim!');
-            } else {
-              notify('Izin notifikasi ditolak di browser.');
+              notify('Pop-up lokal & tes OneSignal berhasil dikirim!');
+            } catch (err) {
+              notify('Pop-up lokal tampil! (OneSignal error: ' + (err?.message || 'gagal') + ')');
             }
-          } catch {
-            showTestPopup();
-            notify('Tes pop-up lokal dikirim (cek izin OneSignal).');
-          }
-        });
+          });
+        } else if (settings.gasUrl) {
+          fetch(`${settings.gasUrl}?action=testnotif`).catch(() => {});
+        }
       };
 
       useEffect(() => {
