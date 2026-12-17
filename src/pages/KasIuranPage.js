@@ -268,6 +268,51 @@ function KasIuranPage({ app }) {
                       </div>
                     </div>
                   )}
+
+                  {kasTab === 'matriks' && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 mt-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-slate-900">Riwayat Transaksi Kas RT</h3>
+                          <p className="text-[11px] text-slate-500">Catatan pemasukan &amp; pengeluaran kas terbaru.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setKasTab('buku')}
+                          className="text-xs font-bold text-teal-700 hover:underline shrink-0"
+                        >
+                          Lihat Semua
+                        </button>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        {[...(db.transaksi || [])].reverse().slice(0, 8).map(trx => (
+                          <div key={trx.id} className="py-2.5 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-800 truncate">{trx.keterangan || trx.kategori}</div>
+                              <div className="text-[11px] text-slate-500">{trx.tanggal} • {trx.kategori}</div>
+                            </div>
+                            <div className="text-right shrink-0 space-y-1">
+                              <div className={`text-xs font-extrabold ${trx.tipe === 'MASUK' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {trx.tipe === 'MASUK' ? '+' : '-'}{formatRp(trx.jumlah)}
+                              </div>
+                              {trx.bukti_qris && (
+                                <a
+                                  href={trx.bukti_qris}
+                                  download={`Bukti-QRIS-${trx.id}.jpg`}
+                                  className="inline-block text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full hover:bg-sky-100"
+                                >
+                                  Bukti
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        {(!db.transaksi || db.transaksi.length === 0) && (
+                          <div className="py-4 text-center text-xs text-slate-400">Belum ada riwayat transaksi kas.</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </>
 
       </>
