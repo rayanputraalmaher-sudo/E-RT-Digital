@@ -45,6 +45,8 @@ const {
         bendaharaRt: 'Abdul Hadi Saputra, SH',
         tarifIuran: 50000,
         logoData: '',
+        qrisData: '',
+        qrisMerchant: '',
         gasUrl: 'https://script.google.com/macros/s/AKfycbxp6mHoLv96ACeLXPdskh2aVgKBpG6J6BcyuHDONQwj6dpfgF4XNKpu3yTADqaxC5FMbQ/exec'
       };
 
@@ -152,6 +154,12 @@ const {
 
       // Kas & Laporan Modals
       const [editingIuran, setEditingIuran] = useState(null);
+      const [qrisModalOpen, setQrisModalOpen] = useState(false);
+      const [qrisSelectedMonths, setQrisSelectedMonths] = useState([]);
+      const [qrisWargaId, setQrisWargaId] = useState('');
+      const [qrisCatatan, setQrisCatatan] = useState('');
+      const [qrisBuktiData, setQrisBuktiData] = useState('');
+      const [qrisBuktiName, setQrisBuktiName] = useState('');
       const [reportModal, setReportModal] = useState(null);
       const [kartuWarga, setKartuWarga] = useState(null);
       const [syncModalOpen, setSyncModalOpen] = useState(false);
@@ -192,6 +200,38 @@ const {
         reader.readAsDataURL(file);
       };
 
+      const handleQrisUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 420;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            if (dataUrl.length > 44000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.58);
+            }
+            if (dataUrl.length > 48000) {
+              notify('Ukuran gambar QRIS masih terlalu besar untuk Google Sheets. Gunakan gambar lebih kecil atau URL.');
+              return;
+            }
+            setSettings(prev => ({ ...prev, qrisData: dataUrl }));
+            notify('Gambar QRIS siap! Klik "Simpan Pengaturan, Logo & QRIS" untuk menerapkan.');
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      };
+
       const handleSaveAppSettings = (e) => {
         if (e && e.preventDefault) e.preventDefault();
         if (!isAdmin) return;
@@ -203,7 +243,9 @@ const {
           ketuaRt: String(settings.ketuaRt || '').trim(),
           bendaharaRt: String(settings.bendaharaRt || '').trim(),
           tarifIuran: Number(settings.tarifIuran) || 0,
-          logoData: settings.logoData || ''
+          logoData: settings.logoData || '',
+          qrisData: settings.qrisData || '',
+          qrisMerchant: String(settings.qrisMerchant || '').trim()
         };
         setSettings(prev => ({ ...prev, ...cfgRow }));
         commitDb({ ...db, settings: [cfgRow] }, 'Pengaturan identitas, logo & tampilan RT disimpan.');
@@ -548,7 +590,9 @@ const {
                   ketuaRt: rc.ketuaRt || prev.ketuaRt,
                   bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
                   tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
-                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData
+                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+                  qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+                  qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
                 }));
               }
               setSyncStatus('Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
@@ -1664,6 +1708,151 @@ const {
         notify('Data iuran warga berhasil diperbarui.');
       };
 
+      const openQrisModal = (targetRow = null) => {
+        const list = iuranRows || [];
+        let chosen = targetRow;
+        if (!chosen) {
+          if (currentUser?.warga_id) {
+            chosen = list.find(r => String(r.warga_id || '') === String(currentUser.warga_id));
+          }
+          if (!chosen && currentUser?.no_kk) {
+            chosen = list.find(r => normalizeKey(r.no_kk) === normalizeKey(currentUser.no_kk));
+          }
+          if (!chosen) chosen = list[0] || null;
+        }
+        const chosenId = chosen ? String(chosen.warga_id || chosen.id || '') : '';
+        setQrisWargaId(chosenId);
+        const firstUnpaid = chosen ? MONTH_KEYS.find(k => !chosen[k]) : 'jan';
+        setQrisSelectedMonths(firstUnpaid ? [firstUnpaid] : []);
+        setQrisCatatan('');
+        setQrisBuktiData('');
+        setQrisBuktiName('');
+        setQrisModalOpen(true);
+      };
+
+      const handleQrisBuktiUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 420;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            if (dataUrl.length > 44000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+            }
+            if (dataUrl.length > 48000) {
+              notify('Ukuran foto bukti terlalu besar. Gunakan foto/screenshot lebih kecil.');
+              return;
+            }
+            setQrisBuktiData(dataUrl);
+            setQrisBuktiName(file.name || 'bukti-qris.jpg');
+            notify('Bukti transfer siap dilampirkan.');
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleSubmitQrisPayment = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const targetRow = iuranRows.find(r => String(r.warga_id || r.id || '') === String(qrisWargaId));
+        if (!targetRow) {
+          notify('Data warga untuk kartu iuran tidak ditemukan.');
+          return;
+        }
+        const validMonths = qrisSelectedMonths.filter(k => MONTH_KEYS.includes(k) && !targetRow[k]);
+        if (validMonths.length === 0) {
+          notify('Pilih minimal 1 bulan iuran yang belum lunas.');
+          return;
+        }
+        const tarif = Number(settings.tarifIuran) || 0;
+        const totalNominal = validMonths.length * tarif;
+        const today = new Date().toISOString().slice(0, 10);
+        const monthLabels = validMonths.map(k => MONTHS[MONTH_KEYS.indexOf(k)] || k.toUpperCase()).join(', ');
+        const noteExtra = String(qrisCatatan || '').trim();
+        const updatedCatatan = [targetRow.catatan, `QRIS ${today} (${monthLabels}${noteExtra ? ' - ' + noteExtra : ''}${qrisBuktiData ? ' • Bukti terlampir' : ''})`].filter(Boolean).join('; ');
+
+        const updatedIuran = {
+          id: targetRow.id || `IUR-${targetRow.warga_id}`,
+          warga_id: String(targetRow.warga_id || ''),
+          no_kk: targetRow.no_kk,
+          kepala_keluarga: targetRow.kepala_keluarga,
+          blok: targetRow.blok,
+          jan: Boolean(targetRow.jan),
+          feb: Boolean(targetRow.feb),
+          mar: Boolean(targetRow.mar),
+          apr: Boolean(targetRow.apr),
+          mei: Boolean(targetRow.mei),
+          jun: Boolean(targetRow.jun),
+          jul: Boolean(targetRow.jul),
+          agu: Boolean(targetRow.agu),
+          sep: Boolean(targetRow.sep),
+          okt: Boolean(targetRow.okt),
+          nov: Boolean(targetRow.nov),
+          des: Boolean(targetRow.des),
+          manualNominal: targetRow.manualNominal ?? null,
+          catatan: updatedCatatan
+        };
+        validMonths.forEach(k => { updatedIuran[k] = true; });
+
+        const targetWargaId = String(updatedIuran.warga_id || '');
+        const exists = db.iuran.some(
+          item => (targetWargaId && String(item.warga_id || '') === targetWargaId) || item.id === updatedIuran.id
+        );
+        const nextIuran = exists
+          ? db.iuran.map(item =>
+              (targetWargaId && String(item.warga_id || '') === targetWargaId) || item.id === updatedIuran.id
+                ? { ...item, ...updatedIuran, id: item.id || updatedIuran.id }
+                : item
+            )
+          : [...db.iuran, updatedIuran];
+
+        const trxRow = {
+          id: `TRX-QRIS-${Date.now()}`,
+          warga_id: String(targetRow.warga_id || ''),
+          tanggal: today,
+          tipe: 'MASUK',
+          kategori: 'Iuran Warga (QRIS)',
+          keterangan: `QRIS - ${targetRow.kepala_keluarga} (${monthLabels})${noteExtra ? ' • ' + noteExtra : ''}${qrisBuktiData ? ' [Bukti]' : ''}`,
+          jumlah: totalNominal,
+          bukti_qris: qrisBuktiData || ''
+        };
+
+        const nextDb = {
+          ...db,
+          iuran: nextIuran,
+          transaksi: [...db.transaksi, trxRow]
+        };
+
+        commitDb(
+          nextDb,
+          `Pembayaran QRIS ${monthLabels} (${formatRp(totalNominal)}) otomatis tercatat di Kartu Iuran & Buku Kas!`,
+          null,
+          {
+            roles: ['ADMIN', 'BENDAHARA'],
+            title: `Pembayaran QRIS Baru (${targetRow.kepala_keluarga})`,
+            body: `${monthLabels} • ${formatRp(totalNominal)} — cek mutasi & Kartu Iuran.`,
+            url: './?menu=kas'
+          }
+        );
+
+        setQrisModalOpen(false);
+        setQrisBuktiData('');
+        setQrisBuktiName('');
+        setActiveMenu('kas');
+        setKasTab('matriks');
+      };
+
       const exportKasCSV = () => {
         let running = 0;
         const lines = [
@@ -1848,7 +2037,9 @@ const {
                 ketuaRt: rc.ketuaRt || prev.ketuaRt,
                 bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
                 tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
-                logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData
+                logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+                qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+                qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
               }));
             }
             setSyncStatus('Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
@@ -1937,7 +2128,11 @@ const {
     syncModalOpen, setSyncModalOpen, showNewTrx, setShowNewTrx, newTrx, setNewTrx,
     exportKasCSV, exportIuranCSV, exportSingleWargaCSV, handlePrintKas, handlePrintIuran, handlePrintKartuWarga,
     pullFromGas, pushToGas, handleLogout, statusBadgeClass, kondisiBadgeClass,
-    handleLogoUpload, handleSaveAppSettings, notify
+    handleLogoUpload, handleQrisUpload, handleSaveAppSettings, notify,
+    qrisModalOpen, setQrisModalOpen, qrisSelectedMonths, setQrisSelectedMonths,
+    qrisWargaId, setQrisWargaId, qrisCatatan, setQrisCatatan,
+    openQrisModal, handleSubmitQrisPayment,
+    qrisBuktiData, setQrisBuktiData, qrisBuktiName, setQrisBuktiName, handleQrisBuktiUpload
   };
 
   if (!currentUser) {
@@ -1981,7 +2176,7 @@ const {
   return (
         <div className="min-h-screen flex bg-slate-50 text-slate-800">
           {toast && (
-            <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center">
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center">
               {toast}
             </div>
           )}
@@ -2090,7 +2285,7 @@ const {
                 </button>
                 <div className="min-w-0">
                   <h2 className="text-base font-extrabold text-slate-900 truncate">
-                    {MENUS.find(m => m.id === activeMenu)?.label || 'E-RT Digital'}
+                    {MENUS.find(m => m.id === activeMenu)?.label || (activeMenu === 'riwayat' ? 'Riwayat & Layanan' : activeMenu === 'profil' ? 'Profil & Pengaturan' : 'E-RT Digital')}
                   </h2>
                   <p className="text-[11px] text-slate-500 truncate">{settings.wilayah}</p>
                 </div>
@@ -2129,7 +2324,7 @@ const {
               </div>
             </header>
 
-            <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-5">
+            <main className="flex-1 p-4 sm:p-6 pb-28 max-w-6xl w-full mx-auto space-y-5">
               {notifCounts.total > 0 && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
                   <div className="flex items-center gap-2">
@@ -2174,8 +2369,283 @@ const {
               {activeMenu === 'tamu' && <TamuPage app={app} />}
               {activeMenu === 'pengaduan' && <PengaduanPage app={app} />}
               {activeMenu === 'inventaris' && <InventarisPage app={app} />}
+              {activeMenu === 'riwayat' && (
+                <div className="space-y-5">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-extrabold text-slate-900">Layanan &amp; Informasi RT</h3>
+                        <p className="text-xs text-slate-500">Pilih menu layanan warga dan pengumuman lingkungan.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openQrisModal()}
+                        className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5 shrink-0"
+                      >
+                        <Icon name="qris" className="w-4 h-4" /> Bayar QRIS
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {[
+                        { id: 'surat', label: 'Layanan Surat', desc: 'Pengajuan & unduh', icon: 'doc', badge: notifCounts.surat, color: 'bg-teal-50 text-teal-700' },
+                        { id: 'pengumuman', label: 'Pengumuman', desc: 'Info terbaru RT', icon: 'megaphone', badge: notifCounts.pengumuman, color: 'bg-amber-50 text-amber-700' },
+                        { id: 'kegiatan', label: 'Agenda Kegiatan', desc: 'Jadwal kerja bakti', icon: 'calendar', badge: notifCounts.kegiatan, color: 'bg-sky-50 text-sky-700' },
+                        { id: 'pengaduan', label: 'Pengaduan', desc: 'Lapor & tanggapan', icon: 'alert', badge: notifCounts.pengaduan, color: 'bg-rose-50 text-rose-700' },
+                        { id: 'tamu', label: 'Buku Tamu', desc: 'Catat tamu datang', icon: 'book', badge: 0, color: 'bg-indigo-50 text-indigo-700' },
+                        { id: 'inventaris', label: 'Inventaris RT', desc: 'Aset & barang RT', icon: 'box', badge: 0, color: 'bg-emerald-50 text-emerald-700' }
+                      ].map(item => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectMenu(item.id)}
+                          className="relative p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition flex items-start gap-2.5"
+                        >
+                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                            <Icon name={item.icon} className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-extrabold text-slate-900 truncate">{item.label}</div>
+                            <div className="text-[10px] text-slate-500 truncate">{item.desc}</div>
+                          </div>
+                          {item.badge > 0 && (
+                            <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-extrabold text-slate-900">
+                          {isWarga ? 'Riwayat Transaksi Pribadi Saya' : 'Riwayat Transaksi & Iuran Terbaru'}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {isWarga
+                            ? `Khusus pembayaran iuran atas nama ${currentUser.nama}.`
+                            : 'Seluruh pembayaran QRIS dan transaksi kas RT terbaru.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveMenu('kas'); setKasTab('matriks'); }}
+                        className="text-xs font-bold text-teal-700 hover:underline shrink-0"
+                      >
+                        Lihat Kartu Iuran
+                      </button>
+                    </div>
+                    {(() => {
+                      const myWarga = (db.warga || []).find(w =>
+                        (currentUser.warga_id && String(w.id) === String(currentUser.warga_id)) ||
+                        (currentUser.no_kk && normalizeKey(w.no_kk) === normalizeKey(currentUser.no_kk))
+                      );
+                      const myName = String(myWarga?.kepala_keluarga || currentUser.nama || '').trim().toLowerCase();
+                      const myId = String(myWarga?.id || currentUser.warga_id || '');
+                      const filteredTrx = [...(db.transaksi || [])].reverse().filter(trx => {
+                        if (!isWarga) return true;
+                        if (myId && String(trx.warga_id || '') === myId) return true;
+                        const ket = String(trx.keterangan || '').toLowerCase();
+                        return myName && ket.includes(myName);
+                      }).slice(0, 15);
+                      return (
+                        <div className="divide-y divide-slate-100">
+                          {filteredTrx.map(trx => (
+                            <div key={trx.id} className="py-2.5 flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-800 truncate">{trx.keterangan || trx.kategori}</div>
+                                <div className="text-[11px] text-slate-500">{trx.tanggal} • {trx.kategori}</div>
+                              </div>
+                              <div className="text-right shrink-0 space-y-1">
+                                <div className={`text-xs font-extrabold ${trx.tipe === 'MASUK' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                  {trx.tipe === 'MASUK' ? '+' : '-'}{formatRp(trx.jumlah)}
+                                </div>
+                                {trx.bukti_qris && (
+                                  <a
+                                    href={trx.bukti_qris}
+                                    download={`Bukti-QRIS-${trx.id}.jpg`}
+                                    className="inline-block text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full hover:bg-sky-100"
+                                  >
+                                    Bukti Transfer
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                          {filteredTrx.length === 0 && (
+                            <div className="py-6 text-center text-xs text-slate-400">
+                              {isWarga ? 'Belum ada riwayat transaksi pribadi Anda.' : 'Belum ada riwayat transaksi.'}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+
+              {activeMenu === 'profil' && (
+                <div className="space-y-4">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-teal-700 text-white flex items-center justify-center overflow-hidden shrink-0">
+                      {settings.logoData ? (
+                        <img src={settings.logoData} alt="Logo RT" className="w-full h-full object-contain bg-white p-1" />
+                      ) : (
+                        <Icon name="user" className="w-7 h-7" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-base font-extrabold text-slate-900 truncate">{currentUser.nama}</div>
+                      <div className="text-xs text-slate-500 truncate">@{currentUser.username} • {settings.wilayah}</div>
+                      <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-800">
+                        {currentUser.role}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMenu('warga')}
+                      className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 text-left"
+                    >
+                      <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                        <Icon name={isWarga ? 'user' : 'users'} className="w-4 h-4 text-teal-700" /> {isWarga ? 'Data Warga (Pribadi)' : 'Data Warga'}
+                      </span>
+                      <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectMenu('akun')}
+                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 text-left"
+                      >
+                        <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                          <Icon name="shield" className="w-4 h-4 text-teal-700" /> Kelola Akun Pengguna
+                        </span>
+                        <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />
+                      </button>
+                    )}
+                    {!isWarga && (
+                      <button
+                        type="button"
+                        onClick={() => setSyncModalOpen(true)}
+                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 text-left"
+                      >
+                        <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                          <Icon name="edit" className="w-4 h-4 text-teal-700" /> {isAdmin ? 'Pengaturan RT, Logo & QRIS' : 'Status Sinkron & Notifikasi'}
+                        </span>
+                        <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />
+                      </button>
+                    )}
+                    {!isWarga && (
+                      <button
+                        type="button"
+                        onClick={requestNotifPermission}
+                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 text-left"
+                      >
+                        <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
+                          <Icon name="bell" className="w-4 h-4 text-teal-700" /> {notifPermission === 'granted' ? 'Uji Notifikasi HP (Aktif)' : 'Aktifkan Notifikasi HP'}
+                        </span>
+                        <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />
+                      </button>
+                    )}
+                  </div>
+
+                  {isAdmin && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+                      <div className="text-xs font-bold text-slate-500">Ganti Peran Cepat (Admin)</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {db.users.slice(0, 4).map(u => (
+                          <button
+                            key={u.id}
+                            onClick={() => setCurrentUser(u)}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold border truncate ${
+                              currentUser.id === u.id ? 'bg-teal-50 border-teal-600 text-teal-800' : 'border-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {u.role}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-sm flex items-center justify-center gap-2"
+                  >
+                    <Icon name="logout" className="w-4 h-4" /> Keluar Akun
+                  </button>
+                </div>
+              )}
             </main>
           </div>
+
+          <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 text-slate-300 lg:pl-64">
+            <div className="max-w-lg mx-auto px-2 h-16 grid grid-cols-5 items-center relative">
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('dashboard')}
+                className="flex flex-col items-center justify-center gap-0.5 py-1 transition"
+              >
+                <span className={`px-3.5 py-1 rounded-full transition ${activeMenu === 'dashboard' ? 'bg-sky-500/20 text-sky-400' : 'text-slate-400'}`}>
+                  <Icon name="home" className="w-5 h-5" />
+                </span>
+                <span className={`text-[10px] font-bold ${activeMenu === 'dashboard' ? 'text-white' : 'text-slate-400'}`}>Beranda</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('kas')}
+                className="flex flex-col items-center justify-center gap-0.5 py-1 transition"
+              >
+                <span className={`px-3.5 py-1 rounded-full transition ${activeMenu === 'kas' ? 'bg-sky-500/20 text-sky-400' : 'text-slate-400'}`}>
+                  <Icon name="wallet" className="w-5 h-5" />
+                </span>
+                <span className={`text-[10px] font-bold ${activeMenu === 'kas' ? 'text-white' : 'text-slate-400'}`}>Keuangan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openQrisModal()}
+                className="flex flex-col items-center justify-end h-full pb-1.5 relative group"
+              >
+                <span className="absolute -top-6 w-14 h-14 rounded-2xl bg-gradient-to-b from-sky-400 to-sky-600 text-white shadow-lg shadow-sky-900/50 border-4 border-slate-900 flex items-center justify-center group-active:scale-95 transition">
+                  <Icon name="qris" className="w-7 h-7" />
+                </span>
+                <span className="text-[10px] font-extrabold text-sky-300 mt-auto">QRIS</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('riwayat')}
+                className="relative flex flex-col items-center justify-center gap-0.5 py-1 transition"
+              >
+                <span className={`relative px-3.5 py-1 rounded-full transition ${activeMenu === 'riwayat' ? 'bg-sky-500/20 text-sky-400' : 'text-slate-400'}`}>
+                  <Icon name="receipt" className="w-5 h-5" />
+                  {notifCounts.total > 0 && (
+                    <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-rose-500" />
+                  )}
+                </span>
+                <span className={`text-[10px] font-bold ${activeMenu === 'riwayat' ? 'text-white' : 'text-slate-400'}`}>Riwayat</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('profil')}
+                className="flex flex-col items-center justify-center gap-0.5 py-1 transition"
+              >
+                <span className={`px-3.5 py-1 rounded-full transition ${activeMenu === 'profil' ? 'bg-sky-500/20 text-sky-400' : 'text-slate-400'}`}>
+                  <Icon name="user" className="w-5 h-5" />
+                </span>
+                <span className={`text-[10px] font-bold ${activeMenu === 'profil' ? 'text-white' : 'text-slate-400'}`}>Profil</span>
+              </button>
+            </div>
+          </nav>
 
           <Modals app={app} />
         </div>
