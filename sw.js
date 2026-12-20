@@ -1,6 +1,6 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = 'ert-digital-auto-v3';
+const CACHE_NAME = 'ert-digital-auto-v4';
 const APP_BASE_URL = 'https://rayanputraalmaher-sudo.github.io/E-RT-Digital/';
 
 self.addEventListener('install', (event) => {
