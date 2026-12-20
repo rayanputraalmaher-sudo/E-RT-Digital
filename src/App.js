@@ -682,15 +682,16 @@ const {
         prevNotifTotalRef.current = notifCounts.total;
       }, [notifCounts.total, currentUser, isWarga, settings.wilayah]);
 
-      // Auto-poll dari Google Apps Script tiap 25 detik
+      // Auto-sync dari Google Apps Script: langsung jalan saat aplikasi dibuka (sebelum login) & tiap 25 detik
       useEffect(() => {
-        if (!currentUser || !settings.gasUrl) return;
-        const timer = setInterval(async () => {
-          if (isSavingRef.current || Date.now() - lastSaveTimeRef.current < 8000) return;
+        if (!settings.gasUrl) return;
+        let cancelled = false;
+        const syncFromGas = async () => {
+          if (cancelled || isSavingRef.current || Date.now() - lastSaveTimeRef.current < 8000) return;
           try {
             const res = await fetch(settings.gasUrl);
             const json = await res.json();
-            if (json && json.data && !isSavingRef.current) {
+            if (!cancelled && json && json.data && !isSavingRef.current) {
               setDb(prev => ({
                 ...prev,
                 ...json.data,
@@ -717,9 +718,11 @@ const {
               setSyncStatus('Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
             }
           } catch {}
-        }, 25000);
-        return () => clearInterval(timer);
-      }, [currentUser, settings.gasUrl]);
+        };
+        syncFromGas();
+        const timer = setInterval(syncFromGas, 25000);
+        return () => { cancelled = true; clearInterval(timer); };
+      }, [settings.gasUrl]);
 
       const markMenuAsSeen = (menuId) => {
         if (!currentUser) return;
@@ -2178,11 +2181,49 @@ const {
         await pushDbSnapshot(db, 'Perubahan dikirim ke Google Sheets.');
       };
 
-      const handleLogin = (e) => {
+      const handleLogin = async (e) => {
         e.preventDefault();
-        const found = db.users.find(
-          u => u.username.toLowerCase() === loginUser.trim().toLowerCase() && String(u.pin) === String(loginPin).trim()
+        const uname = loginUser.trim().toLowerCase();
+        const upin = String(loginPin).trim();
+        const matchUser = (list) => (Array.isArray(list) ? list : []).find(
+          u => String(u.username || '').trim().toLowerCase() === uname && String(u.pin || '').trim() === upin
         );
+        let found = matchUser(db.users);
+        if (!found && settings.gasUrl) {
+          setLoginError('Memeriksa akun ke server RT...');
+          setSyncStatus('Menarik data...');
+          try {
+            const res = await fetch(settings.gasUrl);
+            const json = await res.json();
+            if (json && json.data) {
+              setDb(prev => ({
+                ...prev,
+                ...json.data,
+                users: Array.isArray(json.data.users) && json.data.users.length > 0 ? json.data.users : prev.users,
+                warga: Array.isArray(json.data.warga) && json.data.warga.length > 0 ? json.data.warga : prev.warga,
+                laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
+                iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
+              }));
+              if (Array.isArray(json.data.settings) && json.data.settings[0]) {
+                const rc = json.data.settings[0];
+                setSettings(prev => ({
+                  ...prev,
+                  appName: rc.appName || prev.appName,
+                  wilayah: rc.wilayah || prev.wilayah,
+                  kodeSurat: rc.kodeSurat || prev.kodeSurat,
+                  ketuaRt: rc.ketuaRt || prev.ketuaRt,
+                  bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+                  tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+                  qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+                  qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
+                }));
+              }
+              setSyncStatus('Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+              found = matchUser(json.data.users);
+            }
+          } catch {}
+        }
         if (found) {
           setCurrentUser(found);
           setLoginError('');
