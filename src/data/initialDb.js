@@ -241,7 +241,9 @@ function doGet(e) {
       const obj = {};
       headers.forEach((h, i) => {
         let val = r[i];
-        if (val === 'TRUE' || val === true) val = true;
+        if (val instanceof Date) {
+          val = Utilities.formatDate(val, ss.getSpreadsheetTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd');
+        } else if (val === 'TRUE' || val === true) val = true;
         else if (val === 'FALSE' || val === false) val = false;
         obj[h] = val;
       });
