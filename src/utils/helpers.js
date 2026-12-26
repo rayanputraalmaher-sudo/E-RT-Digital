@@ -13,9 +13,33 @@
     };
 
     // --- HELPER HITUNG USIA & FORMAT TTL ---
+    const normalizeDateInput = (dateStr) => {
+      if (!dateStr) return '';
+      const raw = String(dateStr).trim();
+      if (!raw) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      // Jika sudah YYYY-MM-DD murni
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      // Jika ISO UTC dari Google Sheets (misal 1989-06-14T17:00:00.000Z) -> konversi ke tanggal lokal WIB
+      if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+        const dt = new Date(raw);
+        if (!isNaN(dt.getTime())) {
+          return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+        }
+        return raw.slice(0, 10);
+      }
+      // Jika format DD-MM-YYYY atau DD/MM/YYYY
+      const dmy = raw.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+      if (dmy) {
+        return `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}`;
+      }
+      return raw;
+    };
+
     const calculateAge = (birthDateStr) => {
-      if (!birthDateStr) return null;
-      const parts = String(birthDateStr).trim().split('-');
+      const normalized = normalizeDateInput(birthDateStr);
+      if (!normalized) return null;
+      const parts = normalized.split('-');
       if (parts.length !== 3) return null;
       const year = Number(parts[0]);
       const month = Number(parts[1]) - 1;
@@ -35,9 +59,10 @@
     };
 
     const formatTanggalIndo = (dateStr) => {
-      if (!dateStr) return '';
-      const parts = String(dateStr).trim().split('-');
-      if (parts.length !== 3) return dateStr;
+      const normalized = normalizeDateInput(dateStr);
+      if (!normalized) return '';
+      const parts = normalized.split('-');
+      if (parts.length !== 3) return normalized;
       return `${parts[2]}-${parts[1]}-${parts[0]}`;
     };
 
@@ -129,7 +154,7 @@
 
 window.ERT = window.ERT || {};
 Object.assign(window.ERT, {
-  formatRp, normalizeStatus, calculateAge, formatTanggalIndo, formatTTL,
+  formatRp, normalizeStatus, normalizeDateInput, calculateAge, formatTanggalIndo, formatTTL,
   extractBirthDateFromNik, getAlamatDomisili, getAlamatKtp,
   slugUsername, makeUniqueUsername, escapeHtml, normalizeKey, findLinkedWargaUser
 });
