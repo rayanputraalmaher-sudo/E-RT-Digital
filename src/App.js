@@ -682,6 +682,45 @@ const {
         prevNotifTotalRef.current = notifCounts.total;
       }, [notifCounts.total, currentUser, isWarga, settings.wilayah]);
 
+      // Auto-pull awal saat aplikasi dibuka (termasuk SEBELUM login, agar warga baru langsung bisa login)
+      useEffect(() => {
+        if (!settings.gasUrl) return;
+        let cancelled = false;
+        (async () => {
+          try {
+            const res = await fetch(settings.gasUrl);
+            const json = await res.json();
+            if (!cancelled && json && json.data && !isSavingRef.current) {
+              setDb(prev => ({
+                ...prev,
+                ...json.data,
+                users: Array.isArray(json.data.users) && json.data.users.length > 0 ? json.data.users : prev.users,
+                warga: Array.isArray(json.data.warga) && json.data.warga.length > 0 ? json.data.warga.map(w => ({ ...w, tanggal_lahir: normalizeDateInput(w.tanggal_lahir) })) : prev.warga,
+                laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
+                iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
+              }));
+              if (Array.isArray(json.data.settings) && json.data.settings[0]) {
+                const rc = json.data.settings[0];
+                setSettings(prev => ({
+                  ...prev,
+                  appName: rc.appName || prev.appName,
+                  wilayah: rc.wilayah || prev.wilayah,
+                  kodeSurat: rc.kodeSurat || prev.kodeSurat,
+                  ketuaRt: rc.ketuaRt || prev.ketuaRt,
+                  bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+                  tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+                  qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+                  qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
+                }));
+              }
+              setSyncStatus('Live ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+            }
+          } catch {}
+        })();
+        return () => { cancelled = true; };
+      }, [settings.gasUrl]);
+
       // Auto-poll dari Google Apps Script tiap 25 detik
       useEffect(() => {
         if (!currentUser || !settings.gasUrl) return;
@@ -2178,17 +2217,61 @@ const {
         await pushDbSnapshot(db, 'Perubahan dikirim ke Google Sheets.');
       };
 
-      const handleLogin = (e) => {
+      const handleLogin = async (e) => {
         e.preventDefault();
-        const found = db.users.find(
-          u => u.username.toLowerCase() === loginUser.trim().toLowerCase() && String(u.pin) === String(loginPin).trim()
+        const uKey = loginUser.trim().toLowerCase();
+        const pKey = String(loginPin).trim();
+        let found = (db.users || []).find(
+          u => String(u.username || '').trim().toLowerCase() === uKey && String(u.pin || '').trim() === pKey
         );
         if (found) {
           setCurrentUser(found);
           setLoginError('');
-        } else {
-          setLoginError('Username atau PIN keamanan tidak cocok.');
+          return;
         }
+        // Jika belum ketemu di cache lokal (HP baru install), tarik otomatis dari Google Sheets
+        if (settings.gasUrl) {
+          setLoginError('Memeriksa akun terbaru dari server...');
+          try {
+            const res = await fetch(settings.gasUrl);
+            const json = await res.json();
+            if (json && json.data) {
+              const liveUsers = Array.isArray(json.data.users) && json.data.users.length > 0 ? json.data.users : db.users;
+              setDb(prev => ({
+                ...prev,
+                ...json.data,
+                users: liveUsers,
+                warga: Array.isArray(json.data.warga) && json.data.warga.length > 0 ? json.data.warga.map(w => ({ ...w, tanggal_lahir: normalizeDateInput(w.tanggal_lahir) })) : prev.warga,
+                laporan_warga: Array.isArray(json.data.laporan_warga) ? json.data.laporan_warga : prev.laporan_warga,
+                iuran: Array.isArray(json.data.iuran) ? json.data.iuran : prev.iuran
+              }));
+              if (Array.isArray(json.data.settings) && json.data.settings[0]) {
+                const rc = json.data.settings[0];
+                setSettings(prev => ({
+                  ...prev,
+                  appName: rc.appName || prev.appName,
+                  wilayah: rc.wilayah || prev.wilayah,
+                  kodeSurat: rc.kodeSurat || prev.kodeSurat,
+                  ketuaRt: rc.ketuaRt || prev.ketuaRt,
+                  bendaharaRt: rc.bendaharaRt || prev.bendaharaRt,
+                  tarifIuran: rc.tarifIuran !== undefined && rc.tarifIuran !== '' ? Number(rc.tarifIuran) : prev.tarifIuran,
+                  logoData: rc.logoData !== undefined ? rc.logoData : prev.logoData,
+                  qrisData: rc.qrisData !== undefined ? rc.qrisData : prev.qrisData,
+                  qrisMerchant: rc.qrisMerchant !== undefined ? rc.qrisMerchant : prev.qrisMerchant
+                }));
+              }
+              found = liveUsers.find(
+                u => String(u.username || '').trim().toLowerCase() === uKey && String(u.pin || '').trim() === pKey
+              );
+              if (found) {
+                setCurrentUser(found);
+                setLoginError('');
+                return;
+              }
+            }
+          } catch {}
+        }
+        setLoginError('Username atau PIN keamanan tidak cocok.');
       };
 
       const handleLogout = () => {
